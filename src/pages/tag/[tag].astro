@@ -1,0 +1,52 @@
+---
+// /tag/<slug>/ — the items that share a keyword. A page only when two or more do
+// (store/data.ts, `hubs`): a page that lists one thing is that item's own page with less on it.
+import Chips from '~/components/Chips.astro';
+import Icon from '~/components/Icon.astro';
+import Seo from '~/components/Seo.astro';
+import Shelf from '~/components/Shelf.astro';
+import Layout from '~/layouts/Layout.astro';
+import { SITE_NAME } from '~/site';
+import { hubs, type Hub } from '~/store/data';
+import { absolute, hubGraph, type Crumb } from '~/store/structured';
+
+export function getStaticPaths() {
+  return hubs().map((hub) => ({ params: { tag: hub.slug }, props: { hub } }));
+}
+
+interface Props {
+  hub: Hub;
+}
+
+const { hub } = Astro.props;
+const title = `${hub.word} — ${hub.items.length} bundles for ADI — ${SITE_NAME}`;
+const description = `The ${hub.items.length} bundles on the ${SITE_NAME} tagged “${hub.word}”: ${hub.items.map((item) => item.name).join(', ')}. Each is a git repository pinned to one commit.`;
+const crumbs: Crumb[] = [{ name: SITE_NAME, url: absolute('/') }, { name: hub.word }];
+---
+
+<Layout title={title} description={description}>
+  <Seo slot="head" title={`${hub.word} — ${SITE_NAME}`} description={description} jsonLd={hubGraph(hub, crumbs)} />
+
+  <div class="c front">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a class="crumbs-back" href="/" aria-label="Back">
+        <Icon name="arrow-left" size={16} />
+      </a>
+      <ol>
+        <li><a href="/">Marketplace</a></li>
+        <li aria-current="page">{hub.word}</li>
+      </ol>
+    </nav>
+
+    <section class="intro">
+      <h1>Tagged “{hub.word}”</h1>
+      <p class="lede">{hub.items.length} bundles whose publishers gave them this tag.</p>
+    </section>
+
+    <Chips current={`/tag/${hub.slug}/`} />
+
+    <section>
+      <Shelf items={hub.items} />
+    </section>
+  </div>
+</Layout>

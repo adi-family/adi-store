@@ -1,0 +1,18 @@
+---
+// A grid of cards, as a list: the same shelf on the front page, a tag's page, a kind's page and
+// the foot of an item's page.
+import Card from '~/components/Card.astro';
+import type { Bundle } from '~/store/manifest';
+
+interface Props {
+  items: Bundle[];
+  /** Marks the one shelf the search box filters. */
+  searchable?: boolean;
+}
+
+const { items, searchable = false } = Astro.props;
+---
+
+<ul class="shelf" data-shelf={searchable ? '' : undefined}>
+  {items.map((item) => <li><Card item={item} /></li>)}
+</ul>

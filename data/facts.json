@@ -1,0 +1,56 @@
+{
+  "game-2048@dec70b6ddee3cdf3c3c453395e0cb09f957829a0": {
+    "checked": true,
+    "committed": "2026-11-06T20:21:47Z",
+    "files": 10,
+    "bytes": 67438
+  },
+  "game-blockfall@69308712236f2da28f7db9cf966dddc79688ab96": {
+    "checked": true,
+    "committed": "2026-11-07T11:11:52Z",
+    "files": 11,
+    "bytes": 85129
+  },
+  "game-bricks@f736353c0dcbd81d0e70f18022de6d95ac0ec5f6": {
+    "checked": true,
+    "committed": "2026-11-07T11:08:43Z",
+    "files": 13,
+    "bytes": 89150
+  },
+  "game-mines@4bdae6ebe51e1aed695450536f5b4d3fdc46c53f": {
+    "checked": true,
+    "committed": "2026-11-07T11:11:22Z",
+    "files": 11,
+    "bytes": 76515
+  },
+  "game-snake@b4bd2350d6a651f8b6b1f09cac083622a465d7eb": {
+    "checked": true,
+    "committed": "2026-11-07T11:17:12Z",
+    "files": 11,
+    "bytes": 80979
+  },
+  "invoice-generator@414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd": {
+    "checked": true,
+    "committed": "2026-12-12T06:27:07Z",
+    "files": 47,
+    "bytes": 7108397
+  },
+  "n8n-toolbox@233a30ae9cfcfbbf274da3908411fe3e4b24bd1b": {
+    "checked": true,
+    "committed": "2026-11-16T18:38:38Z",
+    "files": 3,
+    "bytes": 5958
+  },
+  "n8n@849f69350bc041768016d5edd86600dee3b7dc24": {
+    "checked": true,
+    "committed": "2026-11-16T18:38:38Z",
+    "files": 9,
+    "bytes": 1209723
+  },
+  "rss-reader@1601c9c9e711a92d6d13783af07f0359ead2448f": {
+    "checked": true,
+    "committed": "2026-12-12T02:43:48Z",
+    "files": 51,
+    "bytes": 9339924
+  }
+}

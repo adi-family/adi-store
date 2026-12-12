@@ -1,0 +1,30 @@
+---
+// The ADI mark: three hexagons, one in front (adi-family/design/DESIGN.md §10).
+//
+// NOT drawn here. The paths are the ones the product ships (`crates/adi-webapp/assets/mark.svg`,
+// generated from `crates/adi-ui/src/mark.rs`); if the mark ever moves, it moves there first.
+//
+// This is the MONOCHROME build, which §10 makes the default: `currentColor`, with the two lobes
+// behind at 52% and 74%. The coloured build carries an orange lobe, and on this site the accent
+// belongs to the Install button alone.
+//
+// It is the Cut build: each lobe knocks the ones in front of it out of itself, so a hairline of
+// the ground stays visible between them down to favicon size.
+interface Props {
+  size?: number;
+  /** Masks are document-global, so two marks on one page need distinct ids. */
+  id?: string;
+}
+
+const { size = 18, id = 'adi-mark' } = Astro.props;
+---
+
+<svg class="mark" width={size} height={size} viewBox="0 0 200 200" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <mask id={`${id}-cut-0`} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M127.71 65.00 L178.81 94.50 L178.81 153.50 L127.71 183.00 L76.62 153.50 L76.62 94.50 Z" fill="#000"/><path d="M100.00 17.00 L151.10 46.50 L151.10 105.50 L100.00 135.00 L48.90 105.50 L48.90 46.50 Z" fill="#000"/></mask>
+    <mask id={`${id}-cut-1`} maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><path d="M100.00 17.00 L151.10 46.50 L151.10 105.50 L100.00 135.00 L48.90 105.50 L48.90 46.50 Z" fill="#000"/></mask>
+  </defs>
+  <path d="M72.29 68.00 L120.78 96.00 L120.78 152.00 L72.29 180.00 L23.79 152.00 L23.79 96.00 Z" fill="currentColor" opacity="0.52" mask={`url(#${id}-cut-0)`} />
+  <path d="M127.71 68.00 L176.21 96.00 L176.21 152.00 L127.71 180.00 L79.22 152.00 L79.22 96.00 Z" fill="currentColor" opacity="0.74" mask={`url(#${id}-cut-1)`} />
+  <path d="M100.00 20.00 L148.50 48.00 L148.50 104.00 L100.00 132.00 L51.50 104.00 L51.50 48.00 Z" fill="currentColor" />
+</svg>

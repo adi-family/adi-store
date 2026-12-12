@@ -1,0 +1,35 @@
+---
+// An item's own mark, as the file the build made of it (scripts/media.ts), or the same tile
+// with a package glyph when the entry publishes none — so a column of icons stays a column.
+import Icon from '~/components/Icon.astro';
+import { asset } from '~/store/data';
+import type { Bundle } from '~/store/manifest';
+
+interface Props {
+  bundle: Bundle;
+  size: 40 | 44 | 88;
+  /** Above the fold: fetch it with the page rather than when it scrolls into view. */
+  eager?: boolean;
+}
+
+const { bundle, size, eager = false } = Astro.props;
+const icon = asset(bundle.icon, 'icon');
+---
+
+{
+  icon ? (
+    <img
+      class="app-icon"
+      src={icon.src}
+      alt=""
+      width={size}
+      height={size}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+  ) : (
+    <span class="app-icon app-icon-blank" style={`width:${size}px;height:${size}px`}>
+      <Icon name="package" size={size === 88 ? 24 : 20} />
+    </span>
+  )
+}

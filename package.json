@@ -1,0 +1,25 @@
+{
+  "name": "adi-store",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "refresh": "bun scripts/refresh.ts",
+    "media": "bun scripts/media.ts",
+    "dev": "bun scripts/media.ts && astro dev --host 127.0.0.1 --port ${PORT:-4331}",
+    "build": "bun scripts/media.ts && astro build",
+    "preview": "astro preview --host 127.0.0.1 --port ${PORT:-4331}",
+    "check": "astro check",
+    "test": "bun test",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "astro": "7.2.10"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^24.0.0",
+    "sharp": "^0.34.0",
+    "typescript": "^5.9.2",
+    "wrangler": "^4.0.0"
+  }
+}

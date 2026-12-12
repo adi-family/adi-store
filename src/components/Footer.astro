@@ -1,0 +1,21 @@
+---
+// The foot of every page: what this site is, and where its parts live. It says nothing that
+// changes between two builds of the same manifest — no build date, no counter — so an unchanged
+// marketplace produces byte-identical pages and every cached copy stays valid.
+import { HOME_URL, MARKETPLACE_REPO, PUBLISH_URL, SITE_NAME, SOURCE_URL } from '~/site';
+---
+
+<footer class="foot">
+  <div class="c foot-in">
+    <p>
+      {SITE_NAME} is a static listing of one manifest, rebuilt when the manifest changes. Nothing is hosted here:
+      every item is a git repository, cloned onto your own machine at the commit its page names.
+    </p>
+    <nav aria-label="Footer">
+      <a href={HOME_URL}>ADI</a>
+      <a href={PUBLISH_URL}>Publish an item</a>
+      <a href={MARKETPLACE_REPO}>Marketplace repository</a>
+      <a href={SOURCE_URL}>Manifest</a>
+    </nav>
+  </div>
+</footer>

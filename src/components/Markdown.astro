@@ -1,0 +1,58 @@
+---
+// A publisher's long form, rendered. The parse is `src/store/markdown.ts`; this is only the
+// mapping from its blocks to elements, so the subset the store draws is stated in exactly one
+// place and nothing here builds markup out of somebody else's string.
+import Inline from '~/components/Inline.astro';
+import { blocks } from '~/store/markdown';
+
+interface Props {
+  source: string;
+}
+
+const { source } = Astro.props;
+const parsed = blocks(source);
+---
+
+<div class="prose">
+  {
+    parsed.map((block) =>
+      block.kind === 'heading' ? (
+        block.level === 2 ? (
+          <h2><Inline tokens={block.children} /></h2>
+        ) : block.level === 3 ? (
+          <h3><Inline tokens={block.children} /></h3>
+        ) : (
+          <h4><Inline tokens={block.children} /></h4>
+        )
+      ) : block.kind === 'para' ? (
+        <p><Inline tokens={block.children} /></p>
+      ) : block.kind === 'list' ? (
+        block.ordered ? (
+          <ol>{block.items.map((item) => <li><Inline tokens={item} /></li>)}</ol>
+        ) : (
+          <ul>{block.items.map((item) => <li><Inline tokens={item} /></li>)}</ul>
+        )
+      ) : block.kind === 'quote' ? (
+        <blockquote><p><Inline tokens={block.children} /></p></blockquote>
+      ) : block.kind === 'rule' ? (
+        <hr />
+      ) : block.kind === 'table' ? (
+        // Its own scroll box, so a wide table scrolls inside its edges rather than the page.
+        <div class="table">
+          <table>
+            <thead>
+              <tr>{block.head.map((cell, col) => <th data-align={block.aligns[col]}><Inline tokens={cell} /></th>)}</tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row) => (
+                <tr>{row.map((cell, col) => <td data-align={block.aligns[col]}><Inline tokens={cell} /></td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <pre><code>{block.text}</code></pre>
+      ),
+    )
+  }
+</div>

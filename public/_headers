@@ -1,0 +1,27 @@
+# Consumed by Cloudflare at deploy time — this file is not served.
+#
+# WHAT IS CACHED FOR HOW LONG, and why each line is safe.
+#
+# /_astro/* and /media/* are named by their content: the stylesheet, the script and the fonts by
+# the build, every picture by scripts/media.ts. A changed file is a changed address, so the old
+# one may be kept forever — a browser that has it never asks again.
+#
+# HTML is deliberately NOT listed. It keeps Cloudflare's default — an ETag, revalidated on every
+# visit — which costs one conditional request that is answered "not modified" from the edge, and
+# is what makes a deploy visible at once. The pages carry no build date and no counter, so an
+# unchanged marketplace builds byte-identical HTML and those answers stay "not modified" from
+# one day's build to the next.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The pictures are somebody else's files served from this origin. A raster picture was decoded
+# and re-encoded by the build, but an SVG and a clip are served as published — and an SVG opened
+# as a page of its own can carry script. The sandbox makes that an image and nothing more:
+# nothing in it runs, and nothing in it can reach the rest of the site.
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

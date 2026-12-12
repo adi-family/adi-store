@@ -1,0 +1,18 @@
+---
+// The page a host serves for an address that is not a file. Cloudflare's static assets serve
+// dist/404.html with a 404 status on their own; nothing has to be configured for it.
+import Layout from '~/layouts/Layout.astro';
+import { SITE_NAME } from '~/site';
+---
+
+<Layout title={`Not found — ${SITE_NAME}`} noindex>
+  <div class="c front">
+    <section class="intro">
+      <h1>Nothing at this address</h1>
+      <p class="lede">
+        An item's page lives at <code>/apps/&lt;slug&gt;/</code>, and it goes when the item leaves the marketplace.
+        <a class="link" href="/">The whole shelf is on the front page.</a>
+      </p>
+    </section>
+  </div>
+</Layout>

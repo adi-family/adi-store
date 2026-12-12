@@ -1,0 +1,37 @@
+---
+// One item on a shelf. The whole card is a link and carries nothing to press: a shelf is for
+// browsing, and an item's page is where somebody acts (the control panel's own rule for its
+// listing, and DESIGN.md §8 — no action word repeated on every row).
+//
+// `data-search` is everything a reader might type to find it, folded to lower case once at build
+// time, so the front page's filter is a substring test and needs no index file.
+import AppIcon from '~/components/AppIcon.astro';
+import { contents, href, keywords, line, publisher, type Bundle } from '~/store/manifest';
+
+interface Props {
+  item: Bundle;
+}
+
+const { item } = Astro.props;
+const who = publisher(item);
+const carried = contents(item);
+const haystack = [item.name, item.slug, item.summary, item.description, item.tagline, who?.name, carried, ...keywords(item)]
+  .filter(Boolean)
+  .join(' ')
+  .toLowerCase();
+---
+
+<a class="card" href={href(item)} data-card data-search={haystack}>
+  <span class="card-head">
+    <AppIcon bundle={item} size={40} />
+    <span class="card-id">
+      <span class="card-name">{item.name}</span>
+      {who && <span class="card-by">by {who.name}</span>}
+    </span>
+  </span>
+  {line(item) && <span class="card-desc">{line(item)}</span>}
+  <span class="card-foot">
+    <span class="card-what">{carried || 'Bundle'}</span>
+    {item.version && <code>{item.version}</code>}
+  </span>
+</a>

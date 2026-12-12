@@ -1,0 +1,33 @@
+---
+// Inline markup from a publisher's text, as elements.
+//
+// `Astro.self` for the nested runs: emphasis inside a link, code inside bold. There is no
+// `set:html` anywhere in this component or in Markdown.astro — the text arrives as text and is
+// rendered as text, which is a stronger property than escaping it correctly.
+//
+// A link out is the publisher's, not this site's: `nofollow ugc` says so to a crawler, and
+// `noopener` keeps the page it opens from reaching back.
+import type { Inline } from '~/store/markdown';
+
+interface Props {
+  tokens: Inline[];
+}
+
+const { tokens } = Astro.props;
+---
+
+{
+  tokens.map((token) =>
+    token.kind === 'text' ? (
+      token.text
+    ) : token.kind === 'code' ? (
+      <code>{token.text}</code>
+    ) : token.kind === 'strong' ? (
+      <strong><Astro.self tokens={token.children} /></strong>
+    ) : token.kind === 'em' ? (
+      <em><Astro.self tokens={token.children} /></em>
+    ) : (
+      <a class="link" href={token.href} rel="nofollow ugc noopener"><Astro.self tokens={token.children} /></a>
+    ),
+  )
+}

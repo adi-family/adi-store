@@ -1,0 +1,21 @@
+---
+// A command to copy: machine text in a code block (DESIGN.md §6), with a copy button that
+// exists only when script does. Without it the block is still selectable text.
+import Icon from '~/components/Icon.astro';
+
+interface Props {
+  text: string;
+  /** What the button copies, said for a screen reader: "Copy the install command". */
+  label?: string;
+}
+
+const { text, label = 'Copy the command' } = Astro.props;
+---
+
+<div class="cmd">
+  <pre><code>{text}</code></pre>
+  <button class="icon-btn js-only" type="button" data-copy={text} aria-label={label}>
+    <Icon name="copy" size={16} />
+    <Icon name="check" size={16} class="when-done" />
+  </button>
+</div>

@@ -1,0 +1,357 @@
+{
+  "name": "ADI starter apps",
+  "apps": [
+    {
+      "slug": "game-2048",
+      "name": "2048",
+      "description": "The classic 2048 sliding-tile puzzle, frontend-only, with slide/merge animations and a best score kept in localStorage.",
+      "keywords": [
+        "game",
+        "2048",
+        "puzzle"
+      ],
+      "version": "1.0.1",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='6' y='6' width='16' height='16' rx='3' fill='%23EEE4DA'/><rect x='26' y='6' width='16' height='16' rx='3' fill='%23F2B179'/><rect x='6' y='26' width='16' height='16' rx='3' fill='%23F67C5F'/><rect x='26' y='26' width='16' height='16' rx='3' fill='%23E8532A'/></svg>",
+      "repo": "https://github.com/adi-family/mp-game-2048.git",
+      "commit": "dec70b6ddee3cdf3c3c453395e0cb09f957829a0",
+      "branch": "main",
+      "readme": "# 2048\n\nThe classic 2048, as one dashboard \u2014 a 4\u00d74 sliding-tile puzzle with real slide/merge animations,\na best score that survives a reload, and nothing on the backend: every rule lives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-2048` | the game itself \u2014 frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-2048\n```\n\nIt arrives archived, same as every dashboard \u2014 start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-2048/dashboards/game-2048\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\n2048's entire rulebook \u2014 sliding, merging, spawning, win/lose detection \u2014 runs client-side; there\nis nothing for a server to compute or to keep private. The backend half of this dashboard exists\nonly because the dashboard contract (`guides/dashboards.md`) needs one: it is the template's\nown unmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something\nto poll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook \u2014\npure functions over a plain 4\u00d74 number grid, no DOM, no randomness that isn't passed in as an\nargument. The dot in its name keeps it off the shell's auto-mounted panel list (`guides/\ndashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with `.`); the\npanel reaches it at runtime as a same-origin `./.logic.js` import, which the frontend server\nresolves straight back to this file.\n\nThe rules:\n\n- **merge once per move**: scanned left-to-right (or the equivalent for the direction moved), a\n  tile that has already merged this move never merges again \u2014 `[2,2,2,0]` slides to `[4,2,0,0]`,\n  not `[4,4,0,0]`; `[2,2,2,2]` merges as two separate pairs, `[4,4,0,0]`.\n- **spawn**: after every move that actually changes the board, one new tile lands on a random\n  empty cell \u2014 2 nine times out of ten, 4 the rest.\n- **win**: reaching 2048 offers *Keep going* as well as *New game* \u2014 the board keeps playing, and\n  nothing about reaching 2048 a second time re-fires the banner.\n- **game over**: every one of the four directions is checked against the current board; only when\n  none of them would change anything is it actually over, not merely \"no empty cell left\" (a full\n  board that can still merge is not over).\n\n`frontend/modules/game.ts` renders this onto a board of real DOM tiles kept alive across moves \u2014\na tile that slides keeps its element and just gets new `--x`/`--y` custom properties (a CSS\n`transition` on `left`/`top` does the sliding); a tile consumed by a merge is removed once the\nslide finishes and a freshly minted tile appears at the destination with a short \"pop\" animation;\na spawned tile gets a \"scale in\" animation. The board is drawn as CSS percentages off one `SIZE`\nconstant, so it holds together at any panel width, and the same palette is used in light and dark\n(the template's own ADI tokens already cover both \u2014 see `[data-theme=\"light\"]` in `frontend/\nindex.html`).\n\nInput: `ArrowLeft/Right/Up/Down` and `a`/`d`/`w`/`s` (case-insensitive, ignored while any text\ninput or textarea elsewhere on the page has focus), plus a touch swipe (24px minimum, whichever\naxis moved further wins ties). Best score is `localStorage[\"adi.game2048.best\"]`, scoped to the\nbrowser, not the backend \u2014 there is nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n19 checks against `frontend/modules/.logic.ts` directly \u2014 no DOM, no server: every merge shape\n(`mergeLine`), all four directions (`move`), the spawn distribution with an injected `rng`\n(`addRandomTile`, `randomTileValue`), and game-over detection against both a mid-game and a\nfully-deadlocked board (`isGameOver`).\n\nA second, optional check covers what the logic tests structurally can't: whether the win/game-over\noverlay is actually invisible when it should be. `.g2048__overlay` sets `display: flex` (to centre\nits card), and an author stylesheet rule always outranks the UA's own `[hidden] { display: none }`\nat equal specificity \u2014 so a missing `.g2048__overlay[hidden]` override renders the overlay (and\nits \"New game\" button) permanently, over the board, regardless of the `hidden` attribute. Neither\n`bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed \u2014 the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "game-2048",
+          "description": "The game itself."
+        }
+      ]
+    },
+    {
+      "slug": "game-mines",
+      "name": "Mines",
+      "description": "A classic Minesweeper, as one dashboard \u2014 three standard difficulties, a guaranteed-safe first click, chording, flags, and a best time per difficulty kept in localStorage.",
+      "keywords": [
+        "game",
+        "minesweeper",
+        "mines",
+        "puzzle"
+      ],
+      "version": "1.0.0",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23101010'/><rect x='6' y='6' width='16' height='16' rx='3' fill='%231B1B1B'/><rect x='26' y='6' width='16' height='16' rx='3' fill='%23232323'/><rect x='6' y='26' width='16' height='16' rx='3' fill='%23232323'/><rect x='26' y='26' width='16' height='16' rx='3' fill='%23E25C5C'/><rect x='12.5' y='10' width='3' height='12' rx='1' fill='%234A7FD6'/><path d='M31 10v10' stroke='%23E8532A' stroke-width='2' stroke-linecap='round'/><path d='M31 10 L39 13 L31 16 Z' fill='%23E8532A'/><circle cx='34' cy='34' r='5' fill='%232A2A2A'/><line x1='34' y1='25' x2='34' y2='43' stroke='%232A2A2A' stroke-width='2'/><line x1='25' y1='34' x2='43' y2='34' stroke='%232A2A2A' stroke-width='2'/></svg>",
+      "repo": "https://github.com/adi-family/mp-game-mines.git",
+      "commit": "4bdae6ebe51e1aed695450536f5b4d3fdc46c53f",
+      "branch": "main",
+      "readme": "# Mines\n\nA classic Minesweeper, as one dashboard \u2014 three standard difficulties, a guaranteed-safe first\nclick, chording, flags, a timer with a best time per difficulty kept in localStorage, and nothing\non the backend: every rule lives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-mines` | the game itself \u2014 frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-mines\n```\n\nIt arrives archived, same as every dashboard \u2014 start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-mines/dashboards/game-mines\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nMines' entire rulebook \u2014 mine placement, flood fill, chording, win/lose detection \u2014 runs\nclient-side; there is nothing for a server to compute or to keep private. The backend half of\nthis dashboard exists only because the dashboard contract (`guides/dashboards.md`) needs one: it\nis the template's own unmodified `backend/index.ts`, answering `/api/health` so the page's status\ndot has something to poll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook \u2014\npure functions over a plain grid of booleans and counts, no DOM, no randomness that isn't passed\nin as an argument. The dot in its name keeps it off the shell's auto-mounted panel list\n(`guides/dashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with\n`.`); the panel reaches it at runtime as a same-origin `./.logic.js` import, which the frontend\nserver resolves straight back to this file.\n\nThe rules:\n\n- **first click is always safe**: mines aren't placed until the very first reveal, seeded off\n  that click \u2014 the clicked cell and its whole eight-neighbour ring are excluded from mine\n  placement, so the opening move always clears real space instead of risking a 1x1 island.\n- **flood fill**: revealing a cell with zero mine-neighbours cascades outward through every\n  connected zero cell, stopping at (but still revealing) the first ring of numbered cells around\n  each pocket. A mine is never pushed onto the flood \u2014 only an explicit reveal of its own cell can\n  uncover one.\n- **chording**: clicking an already-revealed number whose flagged-neighbour count matches its own\n  value reveals every other neighbour at once \u2014 the standard \"I trust my flags\" shortcut. A\n  mismatched count is a no-op; a wrongly-flagged neighbour that turns out to be a mine still loses,\n  exactly as an ordinary click on it would.\n- **win**: every safe cell revealed, independent of whether every mine got flagged. **Lose**:\n  any mine revealed \u2014 the board then reveals every mine and marks any wrongly-placed flag.\n\nThree difficulties, same as the original: Beginner (9\u00d79, 10 mines), Intermediate (16\u00d716, 40\nmines), Expert (30\u00d716, 99 mines) \u2014 escalating both board size and mine density for a real\ndifficulty curve.\n\n`frontend/modules/game.ts` renders this onto a DOM grid sized off one `--cell-size` CSS variable,\nrecomputed on resize so Expert's 30 columns fit (and scroll, inside `.mines__viewport`) on a\n375px phone exactly as they do on a desktop. The same flat palette (the template's own ADI tokens)\ncovers light and dark.\n\nInput: left-click/tap a hidden cell to reveal it, a revealed number to chord it; right-click or a\n~450ms long-press (cancelled by a 10px finger move, so a scroll never flags) to flag a hidden\ncell. Arrow keys move a visible keyboard cursor, Space/Enter reveals or chords it, `F` flags it.\nPause blurs the board and stops the clock without resetting it. Best time is\n`localStorage[\"adi.gamemines.best.<difficulty>\"]`, scoped to the browser, not the backend \u2014 there\nis nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/mines-logic.test.ts\n```\n\n14 checks against `frontend/modules/.logic.ts` directly \u2014 no DOM, no server: the safe-first-click\nguarantee (`placeMines`, `reveal`), flood fill cascading and stopping at flags\n(`reveal`/`floodReveal`), chording on a matched, mismatched, and wrongly-flagged neighbour set\n(`chord`), and win/lose detection either cell-by-cell or in one cascading click.\n\nA second, optional check covers what the logic tests structurally can't: whether the win/lose\noverlay is actually invisible when it should be. `.mines__overlay` sets `display: flex` (to centre\nits card), and an author stylesheet rule always outranks the UA's own `[hidden] { display: none }`\nat equal specificity \u2014 so a missing `.mines__overlay[hidden]` override renders the overlay (and\nits \"New game\" button) permanently, over the board, regardless of the `hidden` attribute. Neither\n`bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed \u2014 the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "game-mines",
+          "description": "The game itself."
+        }
+      ]
+    },
+    {
+      "slug": "game-blockfall",
+      "name": "Blockfall",
+      "description": "A falling-blocks puzzle, frontend-only, with a 7-bag randomizer, SRS rotation and wall kicks, ghost piece, hold, and DAS/ARR key repeat.",
+      "tagline": "Falling-blocks puzzle game",
+      "features": [
+        "A 10×20 well and the seven standard tetromino shapes, dealt from a 7-bag so no piece stays away for long.",
+        "Rotation with wall kicks, a ghost piece that shows where the piece will land, a hold slot and a next-three preview.",
+        "Soft and hard drop, lock delay, and a level curve that speeds the fall up as you clear lines.",
+        "Keyboard on a desktop; an on-screen button bar and swipes on a phone.",
+        "Your best score is kept in the browser's `localStorage`. There is no server-side state and no account."
+      ],
+      "usage": "Arrow keys move the piece and soft-drop it; holding a key repeats.\n\n- `↑` or `x` — rotate clockwise\n- `z` — rotate counter-clockwise\n- `space` — hard drop\n- `c` — hold\n- `p` — pause\n\nOn a touch screen, or below 640px wide, a button bar appears under the well: tap to rotate, swipe to move or hard-drop.",
+      "requirements": [
+        "Nothing beyond ADI. Every rule runs in the browser; the backend only answers a health check."
+      ],
+      "faq": [
+        {
+          "q": "Does Blockfall work on a phone?",
+          "a": "Yes. On any touch screen, or below 640px wide, it shows a button bar under the well, and a swipe on the well moves or hard-drops the piece."
+        },
+        {
+          "q": "Where is my best score kept?",
+          "a": "In your browser's `localStorage`, under `adi.blockfall.best`. It survives a reload, belongs to that browser, and never reaches a server."
+        }
+      ],
+      "license": "MIT",
+      "released": "2026-11-07",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-11-07",
+          "notes": [
+            "First release."
+          ]
+        }
+      ],
+      "keywords": [
+        "game",
+        "blockfall",
+        "tetromino",
+        "puzzle"
+      ],
+      "version": "1.0.0",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23101010'/><rect x='12' y='12' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='4' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='12' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='20' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='4' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='12' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='20' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='28' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/></svg>",
+      "repo": "https://github.com/adi-family/mp-game-blockfall.git",
+      "commit": "69308712236f2da28f7db9cf966dddc79688ab96",
+      "branch": "main",
+      "readme": "# Blockfall\n\nA falling-blocks puzzle, as one dashboard \u2014 a 10\u00d720 well, the standard seven tetromino shapes\ndrawn from a 7-bag randomizer, SRS-style rotation with wall kicks, ghost piece, hold, a next-3\npreview, soft/hard drop, DAS/ARR key repeat, lock delay, and a level curve that speeds gravity up\nas you clear lines. Nothing on the backend: every rule lives in the browser, and the best score\nsurvives a reload in `localStorage`.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-blockfall` | the game itself \u2014 frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-blockfall\n```\n\nIt arrives archived, same as every dashboard \u2014 start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-blockfall/dashboards/game-blockfall\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nBlockfall's entire rulebook \u2014 spawning, movement, rotation and wall kicks, collision, locking,\nline clears, scoring and the level curve \u2014 runs client-side; there is nothing for a server to\ncompute or to keep private. The backend half of this dashboard exists only because the dashboard\ncontract (`guides/dashboards.md`) needs one: it is the template's own unmodified\n`backend/index.ts`, answering `/api/health` so the page's status dot has something to poll, and\nnothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel \u2014 rendering, timing, input and persistence. The whole\nrulebook lives in `frontend/modules/.logic.ts`: pure functions over a plain `Board` (a ROWS\u00d7COLS\ngrid of cell types) and a `Piece` (type, rotation state, and the board position of its own\nbounding box), with no DOM and no randomness that isn't passed in as an injectable `rng`. The dot\nin its name keeps it off the shell's auto-mounted panel list (`guides/dashboards.md`'s module\ndiscovery lists every `modules/*.ts` that doesn't start with `.`); the panel reaches it at runtime\nas a same-origin `./.logic.js` import, which the frontend server resolves straight back to this\nfile.\n\nThe rules:\n\n- **7-bag randomizer**: `shuffledBag` returns one Fisher-Yates shuffle of all seven piece types;\n  `PieceQueue` always keeps a full bag ahead of what's been drawn, so a `peek(3)` preview is never\n  waiting on a shuffle that hasn't happened yet, and no piece is ever more than twelve draws away\n  from its last appearance.\n- **SRS rotation with wall kicks**: each piece's four rotation states are the standard SRS offset\n  tables; `tryRotate` tries the \"no kick\" placement first, then walks the matching 5-point kick\n  table (JLSTZ or the I piece's own, wider one) until one offset doesn't collide, or returns\n  `null` if none do. O is rotationally symmetric in every state this file gives it, so it always\n  \"succeeds\" with no kick and no shape change.\n- **ghost piece**: `dropPiece`/`dropDistance` compute where the active piece would land without\n  moving it \u2014 the panel draws that as a translucent outline, and recomputes it on every move.\n- **lock delay**: a piece that becomes grounded doesn't lock immediately; `game.ts` starts a\n  500ms timer the moment `isGrounded` turns true, cancels it if the piece moves off the ground\n  again, and only locks when it actually elapses.\n- **line clears, scoring, levels**: `clearLines` drops every full row and compacts the rest down,\n  with fresh empty rows added at the top; `scoreForClear` is the classic 1/2/3/4-line table scaled\n  by level; `levelForLines` advances one level per 10 lines; `gravityIntervalMs` shortens the fall\n  interval each level, clamped so late levels stay playable instead of becoming an instant-drop\n  wall.\n- **hold**: swaps the active piece with the held one (or stashes it, if nothing was held yet),\n  locked to once per piece so hold can't be chained into never losing control of the active piece.\n\nInput: arrow keys to move/soft-drop (with DAS/ARR auto-repeat \u2014 an initial delay, then a faster\nsteady repeat, independently tuned for horizontal movement vs. soft drop), `\u2191`/`x` and `z` to\nrotate clockwise/counter-clockwise, space to hard drop, `c` to hold, `p` to pause \u2014 all ignored\nwhile any text input or textarea elsewhere on the page has focus. Touch gets its own button bar\n(repeat-aware left/right/soft-drop, tap for rotate/hold/hard-drop) plus a swipe on the well itself\n(a tap rotates, a swipe moves or hard-drops), shown below 640px width or on any coarse pointer.\nBest score is `localStorage[\"adi.blockfall.best\"]`, scoped to the browser, not the backend \u2014 there\nis nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n27 checks against `frontend/modules/.logic.ts` directly \u2014 no DOM, no server: collision at every\nboundary, move/ground/drop-distance, unobstructed rotation and every wall-kick path (including a\nfully-blocked rotation returning `null`), O's trivial rotation, locking and line-clear mechanics\n(a tetris, non-contiguous clears, nothing clearing), top-out detection, and the 7-bag (a shuffled\nbag is always a permutation of all seven types, every consecutive run of seven draws is a full\nset, and `peek` doesn't consume).\n\nA second, optional check covers what the logic tests structurally can't: whether the pause/game-\nover overlay is actually invisible when it should be. `.bf__overlay` sets `display: flex` (to\ncentre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity \u2014 so a missing `.bf__overlay[hidden]` override\nrenders the overlay (and its \"New game\" button) permanently, over the board, regardless of the\n`hidden` attribute. Neither `bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a\nreal browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed \u2014 the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "game-blockfall",
+          "description": "The game itself."
+        }
+      ]
+    },
+    {
+      "slug": "game-snake",
+      "name": "Snake",
+      "description": "A grid snake with buffered turning, wall/wrap modes, a bonus pickup that times out, and speed that ramps with length.",
+      "keywords": [
+        "game",
+        "snake",
+        "arcade"
+      ],
+      "version": "1.0.0",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='10' y='14' width='9' height='9' rx='2' fill='%234CB77A'/><rect x='19' y='14' width='9' height='9' rx='2' fill='%234CB77A'/><rect x='28' y='14' width='9' height='9' rx='2' fill='%235FD191'/><rect x='10' y='23' width='9' height='9' rx='2' fill='%234CB77A'/><circle cx='33' cy='33' r='4' fill='%23E8532A'/></svg>",
+      "repo": "https://github.com/adi-family/mp-game-snake.git",
+      "commit": "b4bd2350d6a651f8b6b1f09cac083622a465d7eb",
+      "branch": "main",
+      "readme": "# Snake\n\nA grid snake, as one dashboard \u2014 buffered turning so a fast corner never gets dropped or flips the\nsnake into itself, speed that ramps with length, an occasional bonus pickup that times out, a\nWall/Wrap mode toggle, pause, and a best score kept per mode. Nothing on the backend: every rule\nlives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-snake` | the game itself \u2014 frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-snake\n```\n\nIt arrives archived, same as every dashboard \u2014 start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-snake/dashboards/game-snake\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nEvery rule \u2014 movement, collision, growth, pickups, scoring \u2014 runs client-side; there is nothing\nfor a server to compute or to keep private. The backend half of this dashboard exists only\nbecause the dashboard contract (`guides/dashboards.md`) needs one: it is the template's own\nunmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something to\npoll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook \u2014 pure\nfunctions over a plain grid, no DOM, no randomness that isn't passed in as an argument. The dot in\nits name keeps it off the shell's auto-mounted panel list (`guides/dashboards.md`'s module\ndiscovery lists every `modules/*.ts` that doesn't start with `.`); the panel reaches it at runtime\nas a same-origin `./.logic.js` import, which the frontend server resolves straight back to this\nfile.\n\nThe rules:\n\n- **movement**: a 20\u00d720 grid. Each tick advances the head one cell in the current heading and\n  drops the tail \u2014 unless the move eats something, in which case the tail stays and the snake is\n  one cell longer.\n- **input buffering**: up to two turns may queue ahead of the one being applied. A turn is only\n  ever checked against the *last already-queued* direction (or the current heading, if the queue\n  is empty), so a fast \"down then left\" to round a corner lands both turns in order \u2014 and a turn\n  that would reverse into the snake's own neck is rejected at the moment it's queued, never\n  silently applied two ticks later into a death that looks like a dropped input.\n- **collision**: running the head into its own body is fatal. Running it into the cell the tail is\n  about to vacate is **not** \u2014 the tail moves away the same tick, unless this move also grows the\n  snake, in which case the tail stays and the same move is lethal.\n- **wall vs wrap**: `wall` mode kills the snake against the board edge; `wrap` mode carries the\n  head to the opposite edge instead. A segmented control at the top switches modes (starting a\n  fresh game), and each mode keeps its own best score.\n- **growth and scoring**: the regular pickup is worth 10 and always respawns somewhere the snake\n  and the bonus (if one is live) aren't. Eating it has a chance of also spawning a bonus pickup\n  worth 50, which disappears on its own after a fixed number of ticks if nobody gets to it.\n- **difficulty curve**: tick speed ramps up with the snake's length (not with score or elapsed\n  time), floored so a very long run stays controllable rather than becoming unplayable.\n- **pause**: Space or P, or the on-screen Pause button \u2014 the overlay offers Resume as well as New\n  game, and nothing ticks while it's up.\n\n`frontend/modules/game.ts` renders this onto a board of real DOM elements kept alive across\nticks \u2014 every element is keyed by its *index* in the snake array rather than by a stable per-\nsegment id, which is what makes the whole body visibly crawl forward on a CSS `left`/`top`\ntransition with no special-casing: a non-growing move produces `[nextHead, ...snake.slice(0,\n-1)]`, so index *i > 0*'s value after the move is exactly index *i - 1*'s value before it, and\njust re-reading each index's new position off the updated array animates correctly. A growing move\nonly ever adds one element at index 0; nothing is removed mid-run. The bonus pickup draws its own\nremaining-life as a shrinking ring. The board is drawn as CSS percentages off the `COLS`/`ROWS`\nconstants, so it holds together at any panel width, and the same palette is used in light and dark\n(the template's own ADI tokens already cover both \u2014 see `[data-theme=\"light\"]` in `frontend/\nindex.html`).\n\nInput: `ArrowLeft/Right/Up/Down` and `a`/`d`/`w`/`s` (case-insensitive, ignored while any text\ninput or textarea elsewhere on the page has focus), a touch swipe (20px minimum, whichever axis\nmoved further wins ties), and Space/P for pause. Best score is\n`localStorage[\"adi.gameSnake.best.<mode>\"]`, one key per mode, scoped to the browser \u2014 there is\nnothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n31 checks against `frontend/modules/.logic.ts` directly \u2014 no DOM, no server: movement in all four\ndirections, wall-mode and self collision, the tail-vacate exception (and its growth-cancels-it\ncounterpart), wrap-mode edge wrapping, growth and scoring on both the regular and bonus pickup,\nfood/bonus never spawning on an occupied cell, the bonus pickup expiring on its own tick, the\nlength-based speed ramp, and the input queue \u2014 duplicate and reversing turns rejected at enqueue\ntime, the two-deep cap, and FIFO order on dequeue.\n\nA second, optional check covers what the logic tests structurally can't: whether the pause/\ngame-over overlay is actually invisible when it should be. `.snake__overlay` sets `display: flex`\n(to centre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity \u2014 so a missing `.snake__overlay[hidden]`\noverride renders the overlay permanently, over the board, regardless of the `hidden` attribute.\nNeither `bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed \u2014 the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "game-snake",
+          "description": "The game itself."
+        }
+      ]
+    },
+    {
+      "slug": "game-bricks",
+      "name": "Bricks",
+      "description": "A brick-breaker, frontend-only, with paddle-angle bounces, multi-hit bricks, falling power-ups, lives, and frame-rate-independent no-tunnelling physics.",
+      "keywords": [
+        "game",
+        "bricks",
+        "breakout",
+        "arcade"
+      ],
+      "version": "1.0.0",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='3' y='6' width='9' height='5' rx='1' fill='%23F65E3B'/><rect x='13.5' y='6' width='9' height='5' rx='1' fill='%23F2B179'/><rect x='24' y='6' width='9' height='5' rx='1' fill='%236F6C67'/><rect x='34.5' y='6' width='9' height='5' rx='1' fill='%23E8532A'/><rect x='13.5' y='13' width='9' height='5' rx='1' fill='%23F2B179'/><rect x='24' y='13' width='9' height='5' rx='1' fill='%23F65E3B'/><circle cx='24' cy='29' r='3' fill='%23E8532A'/><rect x='15' y='37' width='18' height='4' rx='2' fill='%23ECEAE6'/></svg>",
+      "repo": "https://github.com/adi-family/mp-game-bricks.git",
+      "commit": "f736353c0dcbd81d0e70f18022de6d95ac0ec5f6",
+      "branch": "main",
+      "readme": "# Bricks\n\nA brick-breaker, as one dashboard \u2014 a canvas-rendered paddle-and-ball game with hand-designed\nlevels, procedurally generated ones after that, multi-hit bricks, falling power-ups, lives, a\nbest score kept in localStorage, and frame-rate-independent physics with no tunnelling, even at\nhigh ball speed.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-bricks` | the game itself \u2014 frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-bricks\n```\n\nIt arrives archived, same as every dashboard \u2014 start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-bricks/dashboards/game-bricks\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nThe whole rulebook \u2014 physics, collision, scoring, level progression \u2014 runs client-side; there is\nnothing for a server to compute or to keep private. The backend half of this dashboard exists\nonly because the dashboard contract (`guides/dashboards.md`) needs one: it is the template's own\nunmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something to\npoll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/.logic.ts` is the whole rulebook \u2014 pure functions over a plain coordinate\nsystem (a fixed `WIDTH x HEIGHT` virtual board), no DOM, no canvas, no randomness that isn't\npassed in as an argument. The dot in its name keeps it off the shell's auto-mounted panel list\n(`guides/dashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with\n`.`); `frontend/modules/game.ts` (the actual panel) reaches it at runtime as a same-origin\n`./.logic.js` import, which the frontend server resolves straight back to this file.\n\nThe rules:\n\n- **Paddle bounce angle depends on hit position.** Dead centre sends the ball straight up; the\n  further toward an edge it lands, the more the ball is deflected toward that side, up to\n  `MAX_BOUNCE_ANGLE` (62\u00b0) \u2014 speed is always preserved, so this redirects, never accelerates.\n- **Collision is circle-vs-rectangle**, resolved by reflecting whichever axis (x or y) the ball\n  penetrates *least* \u2014 the standard way to handle a corner hit without a special case for it.\n- **No tunnelling, at any speed, on any frame.** Each ball's movement for a frame is split into\n  enough substeps that no single substep can move it further than `MAX_SUBSTEP_DISTANCE` (90% of\n  the smallest of the ball's radius, a brick's height, and the paddle's height) \u2014 so a ball fast\n  enough to cross an entire brick in one naive frame-sized step is still caught mid-flight. This\n  is frame-rate independent: a dropped frame (a big `dt`) just gets more substeps, not a skipped\n  check.\n- **Multi-hit bricks** take more than one hit to destroy, graded darker-to-brighter by remaining\n  hit points so the damage is visible.\n- **Levels**: the first three are hand-designed (`DESIGNED_LEVELS`); every level after that is\n  procedurally generated, strictly harder as the level number grows \u2014 more rows (capped at 8),\n  higher average hit points (capped at 4), and a higher fill density \u2014 via an injected `rng` so a\n  given level is always reproducible in a test. A roll that would leave a layout entirely empty\n  is forced to carry at least one brick, so every generated level is completable. Ball speed also\n  increases per level (capped), the other half of the difficulty curve.\n- **Power-ups** fall from a fraction of destroyed bricks (18%) and are caught by touching the\n  paddle: **wide** (bigger paddle, 10s), **slow** (ball speed \u00d70.6, 8s), **multiball** (splits the\n  current ball into extras, angled apart, capped at 6 balls total so it can't run away).\n- **Lives**: starts at 3; losing every ball in play costs one and respawns a fresh ball, until\n  lives reach 0 (game over). Clearing every brick on the board advances to the next level,\n  carrying score and remaining lives forward.\n\n`frontend/modules/game.ts` renders this onto a `<canvas>`, scaled to the panel's actual width\n(the simulation itself always runs in the same fixed virtual board, so physics never depends on\nhow big the panel is drawn). Input: arrow keys / `a`/`d` to steer, mouse drag or touch to steer\ndirectly to a position, `space` to pause. The animation loop uses real elapsed time each frame\n(clamped against a multi-second gap, e.g. a backgrounded tab) and lets `stepGame`'s own\nsubstepping absorb ordinary frame-rate variance \u2014 so play speed is the same at 30fps or 144fps.\nBest score is `localStorage[\"adi.gamebricks.best\"]`, scoped to the browser, not the backend \u2014\nthere is nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/collision.test.ts test/levels.test.ts test/game-step.test.ts\n```\n\n37 checks with no DOM, no server: paddle bounce angle and speed conservation, wall/brick\nreflection, the anti-tunnelling substep bound under a dropped-frame-sized `dt`, hand-designed\nlevels coming back brick-for-brick, procedural-level determinism and difficulty monotonicity, and\nwhole-frame scenarios through `stepGame` \u2014 brick destruction and scoring, multi-hit survival,\nlevel-clear, lives lost and game over, and every power-up's effect.\n\nA second, optional check covers what the logic tests structurally can't: whether the\npaused/game-over overlay is actually invisible when it should be. `.gbricks__overlay` sets\n`display: flex` (to centre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity \u2014 so a missing `.gbricks__overlay[hidden]`\noverride renders the overlay (and its buttons) permanently, over the board, regardless of the\n`hidden` attribute \u2014 this exact bug shipped in game-2048 v1.0.0. Neither `bun:test`'s DOM nor\nhappy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed \u2014 the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "game-bricks",
+          "description": "The game itself."
+        }
+      ]
+    },
+    {
+      "slug": "n8n",
+      "name": "n8n",
+      "description": "Self-hosted n8n (workflow automation) as its own project and hive service, headless-provisioned, with its official instance-level MCP server on. No Node binary or node_modules shipped \u2014 bin/install.sh sets it up for real on the machine it lands on. n8n is not ADI's own software: you run it for yourself (or your own organisation) under n8n's own Sustainable Use License (https://docs.n8n.io/sustainable-use-license/), fair-code and free for internal use, not for reselling or hosting it as a service to others.",
+      "summary": "Self-hosted n8n, provisioned headlessly, MCP server on.",
+      "keywords": [
+        "n8n",
+        "automation",
+        "workflow",
+        "mcp"
+      ],
+      "version": "1.1.1",
+      "repo": "https://github.com/adi-family/mp-n8n.git",
+      "commit": "849f69350bc041768016d5edd86600dee3b7dc24",
+      "branch": "main",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23171717'/><circle cx='14' cy='24' r='5' fill='%23FF6D5A'/><circle cx='34' cy='14' r='5' fill='%23FF6D5A'/><circle cx='34' cy='34' r='5' fill='%23FF6D5A'/><path d='M18 23 30 15M18 25 30 33' stroke='%23FF6D5A' stroke-width='3' stroke-linecap='round'/></svg>",
+      "readme": "# n8n\n\nA marketplace bundle for self-hosted [n8n](https://n8n.io) (workflow automation): its own project,\none hive service (`web`), pinned to n8n 2.47.7, with n8n's official instance-level MCP server\nswitched on. See `LICENSE_NOTICE.md` for n8n's own licence.\n\n**Guides:** [n8n \u2192 ADI \u2192 n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) \u2014 have an n8n workflow hand data to an ADI agent and pick the result back up in the same run.\n\n**This bundle installs into its own project; a project is required.** n8n's data\n(`N8N_USER_FOLDER`), its Node runtime and `node_modules`, and its own copies of `bin/start.sh` /\n`bin/provision.sh` all live under that project's directory (`bin/install.sh`'s first act is\ncopying them there), so there is no shape of this bundle that runs with nothing to file it under.\n`project/config.toml` says so (`require_project = true`): installing just `services/web` on its\nown with no `--project`/`--new-project` named is refused, and so is `marketplace update` on a\ncopy that somehow has no project. Installing the whole bundle plain still works \u2014 the scaffold\nbelow lands in the same call and answers the question \u2014 and so does naming an existing project or\na new one.\n\n## Layout\n\n```\nproject/config.toml   \u2014 the project scaffold: a dedicated project named \"n8n\"\nservices/web.yaml      \u2014 the hive service: proxy host n8n.adi, runs bin/start.sh\napp/package.json       \u2014 pins the n8n version (2.47.7 at time of writing)\napp/package-lock.json  \u2014 the exact dependency tree that version resolved to\nbin/install.sh         \u2014 one-time setup: Node + npm install (run by hand, see below)\nbin/start.sh           \u2014 what the hive service actually runs (copied into place by install.sh)\nbin/provision.sh       \u2014 headless first-run: owner account, API key, MCP token (copied by install.sh)\n```\n\nNo Node binary and no `node_modules/` are shipped \u2014 `bin/install.sh` installs them for real, on\nthe machine this lands on, the first time it runs there.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n\nadi-mono marketplace apps                 # confirms it: \"installed in project n8n\"\n```\n\nWith no `--project`/`--new-project`, this bundle's own `project/config.toml` scaffold creates a\ndedicated project named `n8n` and files the service under it \u2014 the same shape\n`~/.adi/mono/projects/n8n/` would have if you had built it by hand. (`--new-project \"Some other\nname\"` works too, same as any bundle; see [[Marketplace]].) Installing just `services/web` on its\nown, with neither flag named, is refused rather than landing with nowhere to run \u2014 install the\nwhole bundle plain (as above), or name a destination for the one element: `adi-mono marketplace\ninstall <source>/n8n/services/web --project n8n`.\n\nInstalling never runs anything \u2014 the service lands parked. The next two sections are what turn it\ninto a running n8n.\n\n## Why an explicit install script\n\nNothing about installing a bundle runs code (see `[[Marketplace]]`), and that is exactly why n8n's\nown `npm install` \u2014 real network access, ~3 GB of native dependencies, a Node version n8n insists\non \u2014 cannot be something `marketplace install` does for you. `bin/install.sh` is the explicit,\nreadable, re-runnable act that does it instead, once, by hand (or by an agent you trust to run it):\n\n```sh\nBUNDLE=~/.adi/mono/marketplace/bundles/<source>/n8n/_global   # find it with the one-liner below\nbash \"$BUNDLE/bin/install.sh\" ~/.adi/mono/projects/n8n\n```\n\nIf you installed into a project of your own (`--new-project`/`--project`), the clone sits under\nthat project's id instead of `_global` \u2014 `find ~/.adi/mono/marketplace/bundles -maxdepth 4 -type d\n-name n8n` finds it either way.\n\nWhat it does:\n\n1. Copies `app/package.json`, `app/package-lock.json`, `bin/start.sh` and `bin/provision.sh` into\n   the project directory you gave it \u2014 see \"Why two scripts and a copy step\" below for why this\n   copy has to happen at all.\n2. Looks for a Node \u226524 already on `PATH`. n8n 2.47.x hard-refuses to start on anything older,\n   and nothing assumes your machine's system Node already clears that bar (this box's didn't:\n   v22). If what's on `PATH` doesn't qualify, it downloads the official Node 24 build for your\n   OS/arch from nodejs.org straight into the project (`app/runtime/`), verified against nodejs.org's\n   own published sha256 before it's trusted. **Linux and macOS only** \u2014 see \"On Windows\" below.\n3. `npm install`s the pinned n8n with whichever Node it found, including the\n   `npm install-scripts approve --all` dance n8n's native dependencies (`isolated-vm`, `sqlite3`,\n   \u2026) need under npm 10's install-script allowlist (see `app/package.json`'s own `allowScripts`).\n\nSafe to re-run \u2014 every step is idempotent. That is also how an upgrade works: `marketplace update`\nmoves the bundle's own pin (and so `app/package.json`'s pinned version), then re-running\n`bin/install.sh` against the same project directory picks it up.\n\n### Why two scripts and a copy step\n\nA hive service's `runner.script.run` runs with its working directory set to the hive.yaml it was\ndeclared in \u2014 here, the project's own root \u2014 and nothing about *where this bundle's own clone\nlives* travels with it into that live hive.yaml. `services/web.yaml` can only ever run something\nthat already exists at a path relative to the project, which is exactly why `bin/install.sh`'s\nfirst act is copying `bin/start.sh` (and `bin/provision.sh`) into the project directory, right\nbeside the `app/` it is about to build there. By the time the service first starts, the copy is\nwhat it finds \u2014 not this clone's own copy, which the service running on your machine never reads\nagain. (A re-run of `bin/install.sh` after an update refreshes the copy; don't hand-edit it.)\n\n### On Windows\n\n`bin/install.sh` and `bin/start.sh` are POSIX shell, and won't run under `cmd`/PowerShell as\nwritten. Run this bundle under WSL (where the Linux steps above apply unchanged), or set n8n up\nby hand following [n8n's own Windows docs](https://docs.n8n.io/hosting/installation/npm/) and\npoint `services/web.yaml`'s `runner.script.run` at a `.ps1`/`.cmd` script of your own that does the\nsame thing `bin/start.sh` does (read the three secrets, export the env block, run n8n).\n\n## First run\n\nn8n's owner account, its Public API key, and its MCP bearer token all need to exist before\nanything useful happens \u2014 none of them come from clicking around a fresh install, because this\nbundle provisions them headlessly instead:\n\n```sh\n# 1. Before the service ever starts \u2014 n8n reads the hash at boot, it does not hash a password itself:\nadi-mono secrets set N8N_OWNER_EMAIL you@example.com --project n8n\nadi-mono secrets set N8N_OWNER_PASSWORD 'a real password' --project n8n\nbash ~/.adi/mono/projects/n8n/bin/provision.sh        # computes + sets N8N_OWNER_PASSWORD_HASH\n\n# 2. Now start it:\nadi-mono marketplace start <source>/n8n/services/web\n\n# 3. Once it's answering, mint the Public API key and the MCP bearer token:\nbash ~/.adi/mono/projects/n8n/bin/provision.sh\n```\n\nEach secret is skipped once it's already set, so running `bin/provision.sh` twice (steps 1 and 3\nabove) is exactly the point, not a mistake. `N8N_PUBLIC_API_KEY` is for n8n's own REST API; `N8N_MCP_ACCESS_TOKEN`\nis the bearer token the `n8n-toolbox` package's `mcp` element needs (`Authorization: Bearer\n<token>` \u2014 see that package's own README for why the secret's *value* has to carry the `Bearer `\nprefix itself).\n\n**The MCP token can't be read back later, only rotated.** n8n shows it in full exactly once \u2014 the\ncall that creates it \u2014 the same way the UI's own \"Generate token\" button works. If it's lost,\nthere's no recovery but a fresh one: `POST /rest/mcp/api-key/rotate` on an owner session, or\n**Settings \u2192 Instance-level MCP \u2192 Connect \u2192 API key tab \u2192 Generate new token** in the n8n UI\nitself, then `adi-mono secrets set N8N_MCP_ACCESS_TOKEN <new token> --project n8n`.\n\nOnly workflows explicitly marked \"Available in MCP\" are exposed to it \u2014 toggle per-workflow from\nits `...` menu \u2192 Settings, or in bulk from **Settings \u2192 Instance-level MCP \u2192 Workflows enabled**.\n\n## Verifying\n\n```sh\ncurl http://n8n.adi/healthz                                                   # once `.adi` resolves\ncurl -H \"X-N8N-API-KEY: $(adi-mono secrets read N8N_PUBLIC_API_KEY --project n8n)\" \\\n  http://n8n.adi/api/v1/workflows\n```\n\n`.adi` may not resolve from the machine you're typing on (e.g. a dev box with no local DNS for\nit) \u2014 in that case, a `Host` header against the front door's own bind address does the same job;\n`bin/provision.sh`'s own header comment shows the `N8N_BASE_URL`/`N8N_HOST_HEADER` override for\nexactly this.\n\n## Upgrading\n\n1. Bump `app/package.json`'s pinned n8n version in this bundle, publish it, `marketplace update`.\n2. Re-run `bin/install.sh` against the project directory \u2014 it `npm install`s the new pin and\n   refreshes the `bin/start.sh`/`bin/provision.sh` copies.\n3. Check whether the new version's `engines.node` floor moved; if so, raise `NODE_FETCH_VERSION`\n   in `bin/install.sh` to a newer Node 24.x (or later) build.\n4. Restart the service (`marketplace start` again, or the panel's restart) so the supervisor\n   re-execs `bin/start.sh`.\n\nBack up `app/data/` (n8n's `N8N_USER_FOLDER` \u2014 the SQLite database, encryption key, binary data)\nbefore any upgrade; it's the one thing here that isn't reproducible by re-running this bundle.\n",
+      "elements": [
+        {
+          "kind": "project",
+          "name": "n8n",
+          "description": "The dedicated project this bundle's service files under."
+        },
+        {
+          "kind": "service",
+          "name": "web",
+          "description": "n8n itself, pinned to 2.47.7, at n8n.adi \u2014 parked until bin/install.sh has run and you start it."
+        }
+      ]
+    },
+    {
+      "slug": "n8n-toolbox",
+      "name": "n8n-toolbox",
+      "description": "Gives an ADI agent a door onto your n8n workflows over n8n's official instance-level MCP server \u2014 works with the n8n package above, or any other n8n \u22652.20.0. Needs an ADI build with native MCP support (open-source \u22651.41.0, Enterprise \u22652026.23.0), a raw MCP access token minted from n8n's own Settings \u2192 Instance-level MCP \u2192 Connect \u2192 API key tab (never the word \"Bearer\" \u2014 that's glued on for you), and an LLM backend and Claude login attached to the agent after install, since a portable bundle can't assume either already exists on the machine it lands on.",
+      "summary": "An ADI agent that runs your n8n workflows, over n8n's own MCP server.",
+      "keywords": [
+        "n8n",
+        "mcp",
+        "automation",
+        "agent"
+      ],
+      "version": "1.0.1",
+      "repo": "https://github.com/adi-family/mp-n8n-toolbox.git",
+      "commit": "233a30ae9cfcfbbf274da3908411fe3e4b24bd1b",
+      "branch": "main",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23171717'/><circle cx='11' cy='24' r='4' fill='%23FF6D5A'/><circle cx='26' cy='14' r='4' fill='%23FF6D5A'/><circle cx='26' cy='34' r='4' fill='%23FF6D5A'/><path d='M15 23 22 15M15 25 22 33' stroke='%23FF6D5A' stroke-width='2.5' stroke-linecap='round'/><circle cx='39' cy='24' r='5' fill='%237DD3FC'/><path d='M30 24 34 24' stroke='%237DD3FC' stroke-width='2.5' stroke-linecap='round'/></svg>",
+      "readme": "# n8n-toolbox\n\nGives an ADI agent a door onto your n8n instance's workflows, over n8n's official\ninstance-level MCP server. No hive service of its own \u2014 this bundle is two elements:\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `n8n` | the MCP server definition: n8n's streamable-HTTP endpoint, bearer auth |\n| agent | `n8n-operator` | `harness:claude-sdk`, attached to the `n8n` server above |\n\n**Guides:** [n8n \u2192 ADI \u2192 n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) \u2014 this bundle covers ADI driving n8n; that guide covers the other direction, n8n handing data to an ADI agent.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n-toolbox\n```\n\nLands both elements globally under their published ids (`n8n`, `n8n-operator`) \u2014 installing\ntwice, or into a project, mints past a collision the ordinary way (see `[[Marketplace]]`). The\n`mcp` element always lands verbatim-or-refuses like a tool does: a second global install collides\non the exact id `n8n` unless you give it a project.\n\n## Secrets\n\n- `N8N_MCP_ACCESS_TOKEN` \u2014 the bearer token n8n's MCP server checks on every request. Get it from\n  n8n: **Settings \u2192 Instance-level MCP \u2192 Connect \u2192 API key tab**. If you installed the `n8n`\n  package in this same marketplace, `bin/provision.sh` already minted and set this for you under\n  that project \u2014 in that case there's nothing to do here but attach it (next section).\n\n  **Set it to the bare token**, exactly as n8n showed it to you \u2014 never with `Bearer ` written\n  into it:\n\n  ```sh\n  adi-mono secrets set N8N_MCP_ACCESS_TOKEN \"<the token n8n showed you>\" --project <id>\n  ```\n\n  The bundled `mcp/n8n.toml` names this secret with a `prefix`:\n\n  ```toml\n  Authorization = { secret = \"N8N_MCP_ACCESS_TOKEN\", prefix = \"Bearer \" }\n  ```\n\n  so `Bearer ` is glued onto the secret's resolved value at launch \u2014 the header n8n's MCP\n  middleware actually checks for is built for you, and the stored secret stays the plain token\n  n8n handed out (also what `process:codex`'s own bearer-token knob needs, raw). The CLI\n  equivalent of the line above is `adi-mono mcp save n8n --header\n  \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"` \u2014 see \"Pointing it at a different n8n\" below.\n\n- The agent needs the secret **attached**, not just the server declaring it \u2014 registering a\n  secret name on an `mcp` element never hands it to anybody (same rule a tool's `bin_tools`\n  follows). `n8n-operator` already lists it in `[[secrets]]`, so once the secret itself exists\n  under whichever scope you installed into, it resolves at launch with nothing further to do.\n  `adi-mono mcp show n8n` says whether the server itself still reports it missing.\n\n## Pointing it at a different n8n\n\nThe bundled `mcp/n8n.toml` defaults to `http://n8n.adi/mcp-server/http` \u2014 this marketplace's own\n`n8n` package, on this machine. n8n Cloud, a different self-hosted instance, or a different host\non this same machine all need the URL changed after install \u2014 the `mcp` kind supports exactly\nthis, no file edit required:\n\n```sh\nadi-mono mcp save n8n --url https://your-instance.app.n8n.cloud/mcp-server/http \\\n  --header \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"\n```\n\n(`adi-mono mcp show n8n` to confirm what's currently set.) Works with the `n8n` package here, or\nany n8n instance at or past the version that added instance-level MCP (n8n \u22652.20.0) \u2014 the server\nside is n8n's own, not something this bundle provides.\n\n## The agent\n\n`n8n-operator` is deliberately small: find a workflow, run it, report what actually came back,\nnever invent one. It runs on `harness:claude-sdk`, which needs its own LLM backend and Claude\ncredentials configured separately \u2014 `backend = \"harness:claude-sdk\"` with no `[[backends]]` row\nis legal (the file still parses and lands), but a run on it fails immediately with \"Not logged in\"\nuntil it answers on a real backend. If this machine already runs other `harness:claude-sdk`\nagents, point `n8n-operator` at the same one:\n\n```sh\nadi-mono agents save n8n-operator --llm <an-existing-harness-claude-sdk-backend-id>\n```\n\nOtherwise, set one up first \u2014 see `[[Agents]]`'s own backends section. This isn't something the\nbundle can do for you: a named LLM backend is never assumed to exist on the machine an install\nlands on, and this one carries no `llm/*.toml` of its own to create it (see `[[Building a\nmarketplace bundle]]`, \"Published names and installed ids\").\n\nOnce it can actually answer, run it with a task:\n\n```sh\nadi-mono agents run n8n-operator --message \"run my daily digest workflow\"\n```\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "n8n",
+          "description": "n8n's instance-level MCP server: streamable HTTP, bearer auth."
+        },
+        {
+          "kind": "agent",
+          "name": "n8n-operator",
+          "description": "Finds and runs your n8n workflows through the n8n MCP server, and reports back what they returned."
+        }
+      ]
+    },
+    {
+      "slug": "rss-reader",
+      "name": "RSS Reader",
+      "description": "Follow RSS, Atom, RDF, and JSON feeds in a fast local SQLite reader with automatic feed discovery, dark/light themes, keyboard navigation, and the rss-news-ranker agent that scores, categorizes, summarizes, and highlights stories biased to your interests.",
+      "summary": "Self-hosted 3-pane RSS/Atom/JSON reader with an AI news-ranking agent tailored to your interests.",
+      "keywords": [
+        "rss",
+        "atom",
+        "feeds",
+        "reader",
+        "news",
+        "opml",
+        "agent",
+        "ranking"
+      ],
+      "version": "1.3.4",
+      "repo": "https://github.com/adi-family/mp-rss-reader.git",
+      "commit": "1601c9c9e711a92d6d13783af07f0359ead2448f",
+      "branch": "main",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23252422'/><stop offset='100%25' stop-color='%23141312'/></linearGradient><linearGradient id='arc' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23FF6A3D'/><stop offset='100%25' stop-color='%23E8532A'/></linearGradient></defs><rect width='48' height='48' rx='11' fill='url(%23bg)'/><rect x='0.75' y='0.75' width='46.5' height='46.5' rx='10.25' fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.5'/><path d='M13 24a11 11 0 0 1 11 11' fill='none' stroke='url(%23arc)' stroke-width='3.6' stroke-linecap='round'/><path d='M13 14.5a20.5 20.5 0 0 1 20.5 20.5' fill='none' stroke='url(%23arc)' stroke-width='3.6' stroke-linecap='round'/><circle cx='15' cy='33' r='3.1' fill='%23ECEAE6'/><path d='M34.5 10l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z' fill='%23F5B942'/></svg>",
+      "readme": "# RSS Reader\n\nA fast, self-hosted RSS, Atom, RDF, and JSON Feed reader with local SQLite storage and an optional AI news-ranking agent (`rss-news-ranker`) that scores, categorizes, summarizes, and flags important stories tailored to your interests.\n\n## What's Included\n\n| Kind | Name | Purpose |\n| --- | --- | --- |\n| Dashboard | `rss-reader` | 3-pane React + Hono reader with local SQLite storage, AI score badges, Important view, Top-ranked sort, and Ranking Settings |\n| Tool | `rank-news` | CLI tool (`tools/rank-news.ts`) exposing `RankNews(id, { score, category, summary, important })`, article lookup, and reader interests |\n| Agent | `rss-news-ranker` | Backend-less news-ranking agent (`agents/rss-news-ranker.toml`) wired to `rank-news` \u2014 attach any LLM backend you prefer |\n\n## Highlights\n\n- **Universal feed support** \u2014 RSS 2.0, RSS 1.0 (RDF), Atom 1.0, and JSON Feed 1.0/1.1, with automatic `<link rel=\"alternate\">` discovery from any site URL.\n- **AI-powered triage** \u2014 `rss-news-ranker` scores articles 1\u201310, tags categories, writes 1\u20132 sentence takeaways, and flags must-read items with an **Important** badge.\n- **Biased to your interests** \u2014 Configure what you care about (and what to downrank) in **Ranking settings** so the agent ranks for *your* taste.\n- **Clean 3-pane reading** \u2014 Dark & light themes, sanitized HTML rendering, folders, instant search, starring, mobile drill-down layout, and full keyboard navigation (`j`/`k`, `m`, `s`, `o`, `r`, `/`, `a`).\n- **Local-first storage** \u2014 Everything lives in a local SQLite database (`data/rss.sqlite` via `bun:sqlite`) with conditional GET (`ETag` / `Last-Modified`) refreshes.\n\n## Getting Started\n\n1. Install this bundle from the ADI Marketplace (into a new project, e.g. **RSS Reader**).\n2. Open `https://rss-reader.adi/` and subscribe to feeds (or click **Load starter feeds**).\n3. Attach any configured LLM backend to `rss-news-ranker` from **Settings \u2192 Agents** (or run `adi-mono agents save rss-news-ranker --llm <backend-id>`).\n4. Open **Ranking settings** (gear icon) to describe your interests \u2014 articles rank automatically as you read or in batch runs.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "rss-reader",
+          "description": "3-pane RSS, Atom, RDF, and JSON Feed reader with local SQLite storage, AI score badges, Top-ranked sort, and Ranking Settings."
+        },
+        {
+          "kind": "tool",
+          "name": "rank-news",
+          "description": "CLI tool exposing RankNews(id, { score, category, summary, important }), article lookup, and reader interests over the RSS Reader API."
+        },
+        {
+          "kind": "agent",
+          "name": "rss-news-ranker",
+          "description": "Backend-less news-ranking agent wired to rank-news \u2014 attach any LLM backend to score, categorize, summarize, and flag important stories."
+        }
+      ],
+      "gallery": [
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-1-desktop-ranking.png",
+          "kind": "image",
+          "caption": "Your feeds, ranked by what matters \u2014 1\u201310 scores, topic tags, and crisp takeaways in a 3-pane reader."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-2-desktop-settings.png",
+          "kind": "image",
+          "caption": "Tell the ranker what you care about \u2014 bias scores toward your favorite topics and run analysis automatically."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-3-desktop-light.png",
+          "kind": "image",
+          "caption": "Warm light mode \u2014 distraction-free reading with sanitized HTML and local SQLite storage."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-4-mobile-list.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Top ranked \u2014 responsive drill-down with instant Top-ranked sorting and AI score badges."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-5-mobile-article.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Reading view \u2014 every story opens with its score, category, and concise summary."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-rss-reader/1601c9c9e711a92d6d13783af07f0359ead2448f/assets/gallery-6-mobile-feeds.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Feeds & views \u2014 RSS, Atom, RDF, and JSON Feeds with smart views for Unread, Important, and Starred."
+        }
+      ]
+    },
+    {
+      "slug": "invoice-generator",
+      "name": "Invoice Generator",
+      "description": "Create print-ready PDF and HTML invoices in a fast local SQLite workspace with Business + Design + Payment presets, 6 curated branding designs, saved payment rails, client directory, CSV ledger export, responsive mobile drill-down, and an embedded Chat with Assistant billing agent.",
+      "summary": "Local-first invoice generator with Business + Design + Payment presets, live PDF preview, and an embedded AI billing assistant.",
+      "keywords": [
+        "invoices",
+        "billing",
+        "finance",
+        "pdf",
+        "accounting",
+        "presets",
+        "agent"
+      ],
+      "version": "1.5.0",
+      "repo": "https://github.com/adi-family/mp-invoice-generator.git",
+      "commit": "414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd",
+      "branch": "main",
+      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23252422'/><stop offset='100%25' stop-color='%23141312'/></linearGradient><linearGradient id='acc' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23FF6A3D'/><stop offset='100%25' stop-color='%23E8532A'/></linearGradient></defs><rect width='48' height='48' rx='11' fill='url(%23bg)'/><rect x='0.75' y='0.75' width='46.5' height='46.5' rx='10.25' fill='none' stroke='%23ffffff' stroke-opacity='0.09' stroke-width='1.5'/><path d='M14 10h13l7 7v20a2.5 2.5 0 0 1-2.5 2.5h-17.5a2.5 2.5 0 0 1-2.5-2.5V12.5A2.5 2.5 0 0 1 14 10z' fill='none' stroke='%23ECEAE6' stroke-width='2.1' stroke-linejoin='round'/><path d='M27 10v7h7' fill='none' stroke='%23ECEAE6' stroke-width='2.1' stroke-linejoin='round'/><path d='M16.5 23h15M16.5 28.5h9.5' stroke='url(%23acc)' stroke-width='2.5' stroke-linecap='round'/><path d='M16.5 34h6' stroke='%236F6C67' stroke-width='2.1' stroke-linecap='round'/><circle cx='31.5' cy='32.5' r='3' fill='%234CB77A'/></svg>",
+      "readme": "# Invoice Generator\n\nA fast, local-first invoice generator with multi-business **Presets** (Business + Design + Payment combos), live A4/Letter print & PDF preview, standalone HTML & CSV export, local SQLite storage, and an embedded **Chat with Assistant** AI billing agent (`invoice-assistant`).\n\n## What's Included\n\n| Kind | Name | Purpose |\n| --- | --- | --- |\n| Dashboard | `invoice-generator` | 3-pane React + Hono invoice workspace with local SQLite storage, Business + Design + Payment presets, live print/PDF preview, HTML & CSV export, mobile drill-down, and embedded ADI assistant drawer |\n| Tool | `invoice-cli` | CLI tool (`tools/invoice-cli.ts`) exposing invoices, clients, presets/businesses, branding designs, payment methods, and receivables summaries |\n| Agent | `invoice-assistant` | Backend-less billing assistant (`agents/invoice-assistant.toml`) wired to `invoice-cli` \u2014 attach any LLM backend to draft invoices and track receivables |\n\n## Highlights\n\n- **Business + Design + Payment Presets** \u2014 Bundle each legal entity (company info, tax/VAT ID, currency, independent prefix & numbering) with its own visual branding design and default payment rail. Switch all three on an invoice in one click.\n- **6 Curated Branding Designs + Custom Presets** \u2014 Choose between Top Accent Bar, Full Accent Banner, or Minimal Hairline headers, Modern Sans / Editorial Serif / Technical Mono typography, custom accent colors, and optional logos. Every invoice preserves its own design snapshot.\n- **Saved Payment Methods & Client Directory** \u2014 Reuse bank/ACH/wire, SEPA/IBAN, PayPal, Stripe/card, or crypto payment instructions and client billing profiles across invoices.\n- **Print-ready PDF, Standalone HTML & CSV** \u2014 Live white-paper preview with dedicated `@media print` styling, 1-click downloadable HTML invoices, and CSV ledger exports for accounting.\n- **Embedded AI Billing Assistant** \u2014 Click **Chat with Assistant** to open a persistent embedded ADI messenger drawer (`invoice-assistant`) that drafts invoices, updates statuses, and summarizes receivables without leaving the app.\n- **Responsive Mobile & Dark/Light Themes** \u2014 Clean mobile drill-down layout (`List \u2194 Invoice`) with full editing, previewing, and Settings tabs on phones.\n\n## Getting Started\n\n1. Install this bundle from the ADI Marketplace (globally or into a new project, e.g. **Invoices**).\n2. Open `https://invoice-generator.adi/` and configure your **Presets**, **Designs**, **Payments**, and **Clients** inside **Settings**.\n3. Click **Setup Agent** (or open **Settings \u2192 Agents** in ADI) to attach any configured LLM backend to `invoice-assistant`.\n4. Once ready, click **Chat with Assistant** anytime to draft invoices or review receivables right inside the workspace.\n\n## Licence\n\nMIT.\n",
+      "elements": [
+        {
+          "kind": "dashboard",
+          "name": "invoice-generator",
+          "description": "3-pane invoice workspace with Business + Design + Payment presets, live print/PDF preview, HTML & CSV export, mobile drill-down, and embedded AI assistant drawer."
+        },
+        {
+          "kind": "tool",
+          "name": "invoice-cli",
+          "description": "CLI tool for creating and managing invoices, clients, presets, branding designs, and payment methods over the Invoice Generator API."
+        },
+        {
+          "kind": "agent",
+          "name": "invoice-assistant",
+          "description": "Backend-less billing assistant wired to invoice-cli \u2014 attach any LLM backend to draft invoices and track receivables."
+        }
+      ],
+      "gallery": [
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-1-desktop-workspace.png",
+          "kind": "image",
+          "caption": "Split editor and live white-paper preview \u2014 create crisp invoices with discounts, tax, and multi-currency totals."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-2-desktop-presets.png",
+          "kind": "image",
+          "caption": "Business + Design + Payment Presets \u2014 switch entities, branding styles, and bank accounts in one click."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-3-desktop-light.png",
+          "kind": "image",
+          "caption": "Warm light mode \u2014 custom banner headers, editorial typography, and 1-click Print/PDF, HTML, and CSV export."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-4-mobile-list.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Invoices \u2014 responsive drill-down with instant search, status filters, and overdue alerts."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-5-mobile-preview.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Live preview \u2014 every invoice renders print-ready with its own preserved design snapshot."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-6-mobile-presets.png",
+          "kind": "image",
+          "caption": "Mobile \u00b7 Settings \u2014 Presets, Designs, Payments, Clients, and AI Agent organized cleanly in one place."
+        }
+      ]
+    }
+  ]
+}

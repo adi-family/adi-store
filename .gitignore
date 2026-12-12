@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.DS_Store
+*.log
+
+# Written by scripts/media.ts on every build: the icons and gallery pictures the manifest
+# names, fetched, re-encoded and renamed by content hash. Derived, so never committed.
+.cache/
+public/media/
+src/store/media.gen.json
+
+# A local stand-in for data/marketplace.json that wins over it — for designing against
+# entries nobody has published. Committing it would publish invented apps.
+data/marketplace.local.json

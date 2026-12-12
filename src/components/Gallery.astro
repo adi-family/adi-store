@@ -1,0 +1,105 @@
+---
+// The item's pictures and clips: one on the stage at a time, the publisher's line for that one
+// under it, where you are and the way on at the right, and a strip of thumbnails below.
+//
+// THE STAGE IS A SCROLL-SNAP STRIP, NOT A SCRIPTED SLIDESHOW. Every picture is really in the
+// page, side by side, and the browser does the moving: swipe on a phone, shift-scroll on a
+// trackpad, or press a thumbnail — which is an ordinary anchor, so it works with no script at
+// all. What scripts/ui.ts adds is the chrome CSS cannot compute: which one you are looking at
+// (the counter, the caption, the lit thumbnail) and the two arrows.
+//
+// Every file is this site's own (scripts/media.ts): the stage draws the 1600px re-encoding, a
+// thumbnail the 480px one, and each carries its real width and height so nothing shifts as it
+// loads. `object-fit: contain`, because a screenshot cropped to fit a box is a screenshot of the
+// wrong thing; a lit thumbnail is a tone and a border, never the accent (DESIGN.md §8).
+import Icon from '~/components/Icon.astro';
+import { asset } from '~/store/data';
+import { altText, isVideo, type Bundle } from '~/store/manifest';
+
+interface Props {
+  bundle: Bundle;
+}
+
+const { bundle } = Astro.props;
+const id = `shot-${bundle.slug.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+const items = (bundle.gallery ?? []).map((media, i) => ({
+  video: isVideo(media),
+  caption: media.caption?.trim() ?? '',
+  alt: altText(bundle, media, i),
+  file: asset(media.url, 'shot'),
+  poster: asset(media.poster, 'shot'),
+}));
+// The stage takes the first picture's shape, so the commonest case — every screenshot the same
+// size — has no bars, and an odd one out is letterboxed rather than cropped.
+const lead = items[0]?.video ? items[0]?.poster : items[0]?.file;
+const ratio = lead?.width && lead.height ? `--ratio:${lead.width}/${lead.height}` : undefined;
+---
+
+<section class="gallery" data-gallery aria-label={`Pictures of ${bundle.name}`}>
+  <div class="stage" data-stage style={ratio}>
+    {
+      items.map((item, i) =>
+        item.video ? (
+          <video id={`${id}-${i}`} data-caption={item.caption} controls preload="metadata" poster={item.poster?.src} src={item.file?.src} />
+        ) : (
+          <img
+            id={`${id}-${i}`}
+            data-caption={item.caption}
+            src={item.file?.src}
+            alt={item.alt}
+            width={item.file?.width}
+            height={item.file?.height}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
+            decoding="async"
+          />
+        ),
+      )
+    }
+  </div>
+
+  <p class="gallery-foot">
+    <span class="caption" data-caption-out>{items[0]?.caption}</span>
+    {
+      items.length > 1 && (
+        <>
+          <span class="counter" data-counter>1 of {items.length}</span>
+          <button class="icon-btn js-only" type="button" data-step="-1" aria-label="Previous picture">
+            <Icon name="chevron-left" size={16} />
+          </button>
+          <button class="icon-btn js-only" type="button" data-step="1" aria-label="Next picture">
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </>
+      )
+    }
+  </p>
+
+  {
+    items.length > 1 && (
+      <div class="thumbs">
+        {items.map((item, i) => {
+          const still = item.video ? item.poster : item.file;
+          return (
+            <a
+              class:list={['thumb', { 'is-on': i === 0 }]}
+              href={`#${id}-${i}`}
+              data-thumb
+              aria-label={`${item.video ? 'Clip' : 'Picture'} ${i + 1} of ${items.length}: ${item.alt}`}
+            >
+              {/* A clip's thumbnail is its poster; with no poster, the play glyph alone. */}
+              {still && still.kind !== 'video' && (
+                <img src={still.thumb ?? still.src} alt="" width={still.width} height={still.height} loading="lazy" decoding="async" />
+              )}
+              {item.video && (
+                <span class="play">
+                  <Icon name="play" size={14} />
+                </span>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    )
+  }
+</section>

@@ -1,0 +1,54 @@
+---
+// The bar every page carries: whose site this is, a search box, and the few places to go.
+//
+// The search box is a plain GET form to the front page, which is where the whole shelf is: with
+// no script it lands there with `?q=` in the address, and the front page's own script reads it
+// and filters (pages/index.astro). There is no search service and no index file — the shelf
+// itself is the index.
+//
+// "Installed" is the reader's own panel, so it is shown only on a machine that answered at
+// app.adi (components/AskAdi.astro); everywhere else the same place in the bar says how to get
+// ADI. What is installed, and what has an update, are facts about a machine — this site has
+// none of them and does not pretend to.
+import Icon from '~/components/Icon.astro';
+import Mark from '~/components/Mark.astro';
+import { DOWNLOAD_URL, PANEL, PUBLISH_URL, SITE_NAME } from '~/site';
+
+interface Props {
+  /** The query to show in the box, when the page was reached by searching. */
+  query?: string;
+}
+
+const { query = '' } = Astro.props;
+// Every page of this site is the store, so its tab is always the lit one; it is the *current
+// page* only on the front page itself.
+const home = Astro.url.pathname === '/';
+---
+
+<header class="bar">
+  <div class="c bar-in">
+    <a class="brand" href="/" aria-label={`${SITE_NAME} — home`}>
+      <Mark size={18} />
+      <span>{SITE_NAME}</span>
+    </a>
+    <form class="search" action="/" method="get" role="search">
+      <Icon name="search" size={16} />
+      <input
+        type="search"
+        name="q"
+        value={query}
+        placeholder="Search bundles, agents, tools, dashboards…"
+        aria-label="Search the marketplace"
+        autocomplete="off"
+        spellcheck="false"
+        data-search-input
+      />
+    </form>
+    <nav class="nav" aria-label="Main">
+      <a class="is-on" href="/" aria-current={home ? 'page' : undefined}>Store</a>
+      <a class="only-adi" href={PANEL} rel="nofollow">Installed</a>
+      <a href={PUBLISH_URL}>Publish</a>
+      <a class="if-no-adi" href={DOWNLOAD_URL}>Get ADI</a>
+    </nav>
+  </div>
+</header>

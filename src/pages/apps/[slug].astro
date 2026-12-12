@@ -1,0 +1,466 @@
+---
+// /apps/<slug>/ — one item, for somebody deciding whether to run it.
+//
+// Two bands. The first, on the dimmer surface, is the decision: what it is, the one button, the
+// pictures. The second is the evidence, in the order a reader checks it — what is inside, what
+// installing does, what it does, how to run it, the publisher's long form, questions — with the
+// machine facts in a column beside it, where a reader checking a commit id knows to look and a
+// reader deciding is not made to read past them.
+//
+// A BLOCK WITH NOTHING TO SAY IS LEFT OFF. Features, usage, requirements, the changelog and the
+// readme are the publisher's words and exist only when the entry carries them; the marketplace
+// does not write an item's features for it. What this page does write — how installing works,
+// the install commands, its own five answers — is true of every item by construction
+// (store/questions.ts says where each sentence comes from).
+//
+// THE ONE ORANGE is the install button. Two are in the markup and one is ever drawn: "Install
+// bundle" on a machine that answered at app.adi, "Get ADI" everywhere else
+// (components/AskAdi.astro). Every other button on the page is the plain default.
+import AppIcon from '~/components/AppIcon.astro';
+import Command from '~/components/Command.astro';
+import Gallery from '~/components/Gallery.astro';
+import Icon from '~/components/Icon.astro';
+import Inline from '~/components/Inline.astro';
+import Markdown from '~/components/Markdown.astro';
+import Seo from '~/components/Seo.astro';
+import Shelf from '~/components/Shelf.astro';
+import Layout from '~/layouts/Layout.astro';
+import { DOWNLOAD_URL, SITE_NAME, SOURCE_URL } from '~/site';
+import { bundles, facts, hub, related, section } from '~/store/data';
+import {
+  address,
+  changelog,
+  day,
+  features,
+  headline,
+  installUrl,
+  keywords,
+  license,
+  metaDescription,
+  pageTitle,
+  parts,
+  publisher,
+  readmeBody,
+  released,
+  repoShort,
+  requirements,
+  shortCommit,
+  size,
+  sourceLinks,
+  usage,
+  what,
+  type Bundle,
+} from '~/store/manifest';
+import { inline } from '~/store/markdown';
+import { arrival, questions } from '~/store/questions';
+import { absolute, itemGraph, shareImage, type Crumb } from '~/store/structured';
+
+export function getStaticPaths() {
+  return bundles().map((bundle) => ({ params: { slug: bundle.slug }, props: { bundle } }));
+}
+
+interface Props {
+  bundle: Bundle;
+}
+
+const { bundle } = Astro.props;
+const included = parts(bundle);
+const services = included.filter((part) => part.kind === 'service');
+const dashboards = included.filter((part) => part.kind === 'dashboard');
+const tags = keywords(bundle);
+const who = publisher(bundle);
+const known = facts(bundle);
+const when = released(bundle);
+const terms = license(bundle) ?? known?.license;
+const does = features(bundle);
+const needs = requirements(bundle);
+const how = usage(bundle);
+const readme = readmeBody(bundle);
+const log = changelog(bundle);
+const faq = questions(bundle);
+const others = related(bundle, 4);
+const shelf = section(bundle);
+const where = address(bundle);
+const links = sourceLinks(bundle);
+const pin = shortCommit(bundle.commit);
+const phrase = what(bundle);
+const hasGallery = (bundle.gallery ?? []).length > 0;
+
+const crumbs: Crumb[] = [
+  { name: SITE_NAME, url: absolute('/') },
+  ...(shelf ? [{ name: shelf.word, url: absolute(`/tag/${shelf.slug}/`) }] : []),
+  { name: bundle.name },
+];
+---
+
+<Layout title={pageTitle(bundle)} description={metaDescription(bundle)}>
+  <Seo
+    slot="head"
+    title={headline(bundle)}
+    description={metaDescription(bundle)}
+    image={shareImage(bundle)}
+    jsonLd={itemGraph(bundle, crumbs, faq)}
+  />
+
+  <article class="item">
+    <div class="band">
+      <div class:list={['c', 'hero', { 'hero-solo': !hasGallery }]}>
+        <div class="hero-main">
+          {/* An ordered list because the order is the meaning; the separators are drawn by the
+              stylesheet, so a screen reader hears three places and not three places and two
+              chevrons. */}
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a class="crumbs-back" href={shelf ? `/tag/${shelf.slug}/` : '/'} aria-label="Back">
+              <Icon name="arrow-left" size={16} />
+            </a>
+            <ol>
+              <li><a href="/">Marketplace</a></li>
+              {shelf && <li><a href={`/tag/${shelf.slug}/`}>{shelf.word}</a></li>}
+              <li aria-current="page">{bundle.name}</li>
+            </ol>
+          </nav>
+
+          <header class="item-head">
+            <AppIcon bundle={bundle} size={88} eager />
+            <div>
+              <div class="item-title">
+                <h1>{bundle.name}</h1>
+                {/* What "verified" means here is exactly one thing, and the details column says
+                    it in words: the host returned this commit from this repository. */}
+                {known?.checked && (
+                  <span class="pill" title="GitHub returns this exact commit from this repository">
+                    <span class="dot ok" />Verified commit
+                  </span>
+                )}
+              </div>
+              <p class="byline">
+                {who && <span>by {who.url ? <a href={who.url}>{who.name}</a> : who.name}</span>}
+                {phrase && <span>{phrase}</span>}
+                {bundle.version && <span>Version {bundle.version}</span>}
+              </p>
+            </div>
+          </header>
+
+          {bundle.description && <p class="lede">{bundle.description}</p>}
+
+          <div class="cta">
+            {/* `rel="nofollow"` on the handover: app.adi resolves on the reader's machine and
+                nowhere else, so to a crawler it is a link to a host that does not exist. */}
+            <a class="btn primary btn-cta only-adi" href={installUrl(bundle)} rel="nofollow">
+              <Icon name="download" size={20} />
+              <span>
+                <span class="btn-cta-label">Install bundle</span>
+                <span class="btn-cta-note">Opens in your panel · runs on your machine</span>
+              </span>
+            </a>
+            <a class="btn primary btn-cta if-no-adi" href={DOWNLOAD_URL}>
+              <Icon name="download" size={20} />
+              <span>
+                <span class="btn-cta-label">Get ADI to install</span>
+                <span class="btn-cta-note">For macOS, Linux and Windows</span>
+              </span>
+            </a>
+
+            {/* The panel's dialog asks which project an install goes into; a terminal is told.
+                A <details>, so the menu opens with no script. */}
+            <details class="menu" data-menu>
+              <summary class="btn btn-cta-alt">
+                Install to project…
+                <Icon name="chevron-down" size={16} />
+              </summary>
+              <div class="menu-body">
+                <p class="menu-title">Into a project you already have</p>
+                <Command text={`adi-mono marketplace install ${where} --project <id>`} label="Copy the command that installs into a project" />
+                <p class="menu-title">Into a new project of its own</p>
+                <Command text={`adi-mono marketplace install ${where} --new-project "${bundle.name}"`} label="Copy the command that installs into a new project" />
+                <p class="menu-note">
+                  A project keeps the bundle's agents, tools and data in one place, and is the only way to hold the same
+                  bundle twice. The panel's install dialog asks the same question.
+                </p>
+              </div>
+            </details>
+          </div>
+
+          <p class="cta-alt if-no-adi">
+            Already running ADI? <a class="link" href={installUrl(bundle)} rel="nofollow">Install it from your panel</a>.
+          </p>
+
+          <div class="actions">
+            {links.tree && (
+              <a class="btn" href={links.tree}>
+                <Icon name="code" size={16} />Inspect code
+              </a>
+            )}
+            {links.commit && (
+              <a class="btn" href={links.commit}>
+                <Icon name="github" brand size={16} />GitHub source <code>{pin}</code>
+              </a>
+            )}
+            <button class="btn js-only" type="button" data-share>
+              <Icon name="share" size={16} /><span data-share-label>Share</span>
+            </button>
+          </div>
+
+          {/* Four things true of every item, because they are how the marketplace works rather
+              than what any one item does. */}
+          <ul class="trust">
+            <li>No account</li>
+            <li>Free to install</li>
+            <li>Runs on your machine</li>
+            <li>Pinned to one commit</li>
+          </ul>
+        </div>
+
+        {hasGallery && <Gallery bundle={bundle} />}
+      </div>
+    </div>
+
+    <div class="c detail">
+      <div class="detail-main">
+        {included.length > 0 && (
+          <section>
+            <h2>What's inside</h2>
+            <ul class="parts">
+              {included.map((part) => (
+                <li class="part">
+                  <p class="part-head">
+                    <Icon name={part.icon} size={16} />
+                    <span class="part-kind">{part.label}</span>
+                    <code>{part.name}</code>
+                  </p>
+                  {part.description && <p class="part-desc">{part.description}</p>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section>
+          <h2>How installing works</h2>
+          <div class="points">
+            <div class="point">
+              <Icon name="box" size={20} />
+              <div>
+                <h3>Cloned onto your machine</h3>
+                <p>
+                  Installing is a git clone; nothing is hosted here and there is no account.
+                  {' '}<Inline tokens={inline(arrival(bundle))} />
+                </p>
+              </div>
+            </div>
+            <div class="point">
+              <Icon name="lock" size={20} />
+              <div>
+                <h3>Locked to commit <code>{pin}</code></h3>
+                <p>
+                  What you read here is what arrives. A later push to the repository changes nothing on your machine
+                  until you run an update.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {does.length > 0 && (
+          <section>
+            <h2>What it does</h2>
+            <ul class="checks">
+              {does.map((point) => (
+                <li>
+                  <Icon name="check" size={16} />
+                  <span><Inline tokens={inline(point)} /></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section id="run">
+          <h2>How to run it</h2>
+          <div class="run">
+            <div class="run-col">
+              <h3>From your panel</h3>
+              <p class="only-adi">One click: the dialog asks which project it goes into.</p>
+              <p class="if-no-adi">ADI runs on your own machine. Once it is there, this is one click.</p>
+              <p class="run-act">
+                <a class="btn only-adi" href={installUrl(bundle)} rel="nofollow">
+                  <Icon name="play" size={16} />Open the install dialog
+                </a>
+                <a class="btn if-no-adi" href={DOWNLOAD_URL}>
+                  <Icon name="download" size={16} />Get ADI
+                </a>
+              </p>
+            </div>
+            <div class="run-col">
+              <h3>From a terminal</h3>
+              <Command text={`adi-mono marketplace sync\nadi-mono marketplace install ${where}`} label="Copy the install commands" />
+              {/* A parked service's address is the docs' own form — `<marketplace>/<slug>/
+                  services/<name>` (mono › apps/docs marketplace.mdx). */}
+              {services.map((service) => (
+                <p class="run-note">
+                  Installed with <code>--no-start</code>? Bring the hive service up with{' '}
+                  <code>adi-mono marketplace start {where}/services/{service.name}</code>.
+                </p>
+              ))}
+              {dashboards.length > 0 && (
+                <p class="run-note">A dashboard starts and stops from the Dashboards page of your panel.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {how && (
+          <section>
+            <h2>How to use it</h2>
+            <Markdown source={how} />
+          </section>
+        )}
+
+        {needs.length > 0 && (
+          <section>
+            <h2>What it needs</h2>
+            <ul class="bullets">
+              {needs.map((point) => <li><Inline tokens={inline(point)} /></li>)}
+            </ul>
+          </section>
+        )}
+
+        {readme && (
+          <section>
+            <h2>About</h2>
+            <Markdown source={readme} />
+          </section>
+        )}
+
+        <section>
+          <h2>Questions</h2>
+          <div class="qa">
+            {faq.map(({ q, a }) => (
+              <div>
+                <h3>{q}</h3>
+                <p><Inline tokens={inline(a)} /></p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <aside class="detail-side" aria-label="Details">
+        <section class="panel">
+          <h2>Details</h2>
+          <dl class="kv">
+            {who && (
+              <div>
+                <dt>Publisher</dt>
+                <dd>{who.url ? <a href={who.url}>{who.name}</a> : who.name}</dd>
+              </div>
+            )}
+            {bundle.version && (
+              <div>
+                <dt>Version</dt>
+                <dd><code>{bundle.version}</code></dd>
+              </div>
+            )}
+            <div>
+              <dt>Pinned commit</dt>
+              <dd>
+                {links.commit ? <a href={links.commit}><code>{pin}</code></a> : <code>{pin}</code>}
+                {known?.checked && (
+                  <span class="pill"><span class="dot ok" />Verified</span>
+                )}
+              </dd>
+            </div>
+            {when ? (
+              <div>
+                <dt>Released</dt>
+                <dd><time datetime={when}>{day(when)}</time></dd>
+              </div>
+            ) : (
+              known?.committed && (
+                <div>
+                  <dt>Committed</dt>
+                  <dd><time datetime={known.committed}>{day(known.committed)}</time></dd>
+                </div>
+              )
+            )}
+            {terms && (
+              <div>
+                <dt>Licence</dt>
+                <dd>{terms}</dd>
+              </div>
+            )}
+            {known?.bytes !== undefined && known.files !== undefined && (
+              <div>
+                <dt>Package size</dt>
+                <dd>{size(known.bytes)} · {known.files} {known.files === 1 ? 'file' : 'files'}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Address</dt>
+              <dd><code>{where}</code></dd>
+            </div>
+            <div>
+              <dt>Repository</dt>
+              <dd>
+                {bundle.repo.startsWith('https://') ? (
+                  <a href={bundle.repo.replace(/\.git$/, '')}>{repoShort(bundle.repo)}</a>
+                ) : (
+                  <code>{repoShort(bundle.repo)}</code>
+                )}
+              </dd>
+            </div>
+          </dl>
+          {/* The whole pin, for the reader comparing it against their own clone: seven characters
+              are what an eye compares, forty are what git checks. */}
+          <p class="panel-note">
+            Full commit <code class="wrap">{bundle.commit}</code>
+            {known?.checked && <span>Verified means GitHub returns this exact commit from this repository.</span>}
+          </p>
+        </section>
+
+        {log.length > 0 && (
+          <section class="panel">
+            <h2>Recent releases</h2>
+            <ul class="releases">
+              {log.map((release, i) => (
+                <li>
+                  <p class="release-head">
+                    <code>{release.version}</code>
+                    {i === 0 && release.version === bundle.version?.trim() && <span class="release-latest">Latest</span>}
+                    {release.date && <time datetime={release.date}>{day(release.date)}</time>}
+                  </p>
+                  {release.notes.map((note) => <p class="release-note"><Inline tokens={inline(note)} /></p>)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* A tag two items share is a page (store/data.ts, `hubs`) and so a link; a tag only this
+            item carries has nowhere to go and stays a word. */}
+        {tags.length > 0 && (
+          <section class="panel">
+            <h2>Tags</h2>
+            <p class="tags">
+              {tags.map((word) =>
+                hub(word) ? <a class="tag" href={`/tag/${hub(word)?.slug}/`}>{word}</a> : <span class="tag">{word}</span>,
+              )}
+            </p>
+          </section>
+        )}
+
+        <p class="side-foot">
+          Listed in <a class="link" href={SOURCE_URL}>the marketplace manifest</a>.
+        </p>
+      </aside>
+    </div>
+
+    {/* The way on: every item's page links to others, so none is reachable from the shelf alone. */}
+    {others.length > 0 && (
+      <div class="c more">
+        <h2>More from the marketplace</h2>
+        <Shelf items={others} />
+      </div>
+    )}
+  </article>
+</Layout>

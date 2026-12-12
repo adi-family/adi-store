@@ -1,0 +1,31 @@
+---
+// The row of ways to narrow the shelf: every kind something carries, then every tag two items
+// share — less the tags that only repeat a kind (store/data.ts, `shadowsKind`). Each chip is a page of its own — a plain link, so it works with no script, can be
+// linked to, and is cached like everything else. The current one is lit with a tone, never the
+// accent (DESIGN.md §6, segmented control).
+import { hubs, shadowsKind, shelves } from '~/store/data';
+
+interface Props {
+  /** The path of the page this row is drawn on, so its chip can be the lit one. */
+  current: string;
+}
+
+const { current } = Astro.props;
+const chips = [
+  { href: '/', label: 'All' },
+  ...shelves().map((shelf) => ({ href: `/kind/${shelf.slug}/`, label: shelf.title })),
+  ...hubs()
+    .filter((hub) => !shadowsKind(hub) || `/tag/${hub.slug}/` === current)
+    .map((hub) => ({ href: `/tag/${hub.slug}/`, label: hub.word })),
+];
+---
+
+<nav class="chips" aria-label="Browse">
+  {
+    chips.map((chip) => (
+      <a class:list={['chip', { 'is-on': chip.href === current }]} href={chip.href} aria-current={chip.href === current ? 'page' : undefined}>
+        {chip.label}
+      </a>
+    ))
+  }
+</nav>

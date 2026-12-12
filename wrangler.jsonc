@@ -1,0 +1,25 @@
+// How the site is deployed: `wrangler deploy` uploads dist/ to Cloudflare Workers static assets.
+//
+// No `main`: there is no worker script. Every request is answered with a file from dist/ by
+// Cloudflare's asset server, with dist/_headers applied at deploy time. Nothing runs per
+// request, which is the whole point — the same directory can be served by any CDN or static
+// host that maps a path to its index.html.
+//
+// This file also has to exist for a second reason (found the hard way on the landing): with no
+// config, current wrangler runs an auto-config step that decides an Astro repository wants the
+// @astrojs/cloudflare adapter and rewrites the build. A config present is what stops it.
+//
+// The custom domain is attached once, in the dashboard or by adding a `routes` entry here —
+// see README.md › Deploying. Until then the worker answers at its workers.dev address.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "adi-store",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // An address that is not a file gets dist/404.html with a 404 status.
+    "not_found_handling": "404-page",
+    // /apps/n8n → /apps/n8n/ : one address per page, the one the canonical link names.
+    "html_handling": "force-trailing-slash"
+  }
+}

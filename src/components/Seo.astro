@@ -1,0 +1,37 @@
+---
+// What a search result and a share card are built from: Open Graph and Twitter meta, and the
+// page's structured data (store/structured.ts says what is in it and what is deliberately not).
+//
+// No og:image unless the item publishes a picture. The site has no default share image, and an
+// icon is not one: a card that shows a 48px mark blown up to 1200 is worse than a card with none.
+import { SITE_NAME } from '~/site';
+import { absolute } from '~/store/structured';
+
+interface Props {
+  /** The card's first line: the page's headline, without the site's name after it. */
+  title: string;
+  description: string;
+  image?: { url: string; alt: string; width: number; height: number };
+  jsonLd?: Record<string, unknown>;
+}
+
+const { title, description, image, jsonLd } = Astro.props;
+const url = absolute(Astro.url.pathname);
+// `<` escaped so no string in the data — a readme's, a publisher's answer — can close the element.
+const json = jsonLd && JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+---
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={url} />
+{image && <meta property="og:image" content={image.url} />}
+{image && <meta property="og:image:width" content={String(image.width)} />}
+{image && <meta property="og:image:height" content={String(image.height)} />}
+{image && <meta property="og:image:alt" content={image.alt} />}
+<meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+{image && <meta name="twitter:image" content={image.url} />}
+{json && <script is:inline type="application/ld+json" set:html={json} />}

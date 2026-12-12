@@ -1,0 +1,54 @@
+---
+// /kind/<slug>/ — the bundles that carry an element of one kind: "show me the agents". The slug
+// is the kind's directory name in a bundle repository, so the address reads the way an install
+// address does (store/data.ts, `shelves`).
+import Chips from '~/components/Chips.astro';
+import Icon from '~/components/Icon.astro';
+import Seo from '~/components/Seo.astro';
+import Shelf from '~/components/Shelf.astro';
+import Layout from '~/layouts/Layout.astro';
+import { SITE_NAME } from '~/site';
+import { shelves, type Shelf as Kind } from '~/store/data';
+import { absolute, shelfGraph, type Crumb } from '~/store/structured';
+
+export function getStaticPaths() {
+  return shelves().map((shelf) => ({ params: { kind: shelf.slug }, props: { shelf } }));
+}
+
+interface Props {
+  shelf: Kind;
+}
+
+const { shelf } = Astro.props;
+const n = shelf.items.length;
+const title = `${shelf.title} for ADI — ${SITE_NAME}`;
+const description = `${shelf.title} on the ${SITE_NAME} — ${shelf.blurb.charAt(0).toLowerCase()}${shelf.blurb.slice(1)}. ${n} ${n === 1 ? 'bundle carries' : 'bundles carry'} one: ${shelf.items.map((item) => item.name).join(', ')}.`;
+const crumbs: Crumb[] = [{ name: SITE_NAME, url: absolute('/') }, { name: shelf.title }];
+---
+
+<Layout title={title} description={description}>
+  <Seo slot="head" title={title} description={description} jsonLd={shelfGraph(shelf, crumbs)} />
+
+  <div class="c front">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a class="crumbs-back" href="/" aria-label="Back">
+        <Icon name="arrow-left" size={16} />
+      </a>
+      <ol>
+        <li><a href="/">Marketplace</a></li>
+        <li aria-current="page">{shelf.title}</li>
+      </ol>
+    </nav>
+
+    <section class="intro">
+      <h1>{shelf.title}</h1>
+      <p class="lede">{shelf.blurb}. {n} {n === 1 ? 'bundle carries' : 'bundles carry'} one.</p>
+    </section>
+
+    <Chips current={`/kind/${shelf.slug}/`} />
+
+    <section>
+      <Shelf items={shelf.items} />
+    </section>
+  </div>
+</Layout>

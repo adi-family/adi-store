@@ -1,0 +1,55 @@
+---
+// One icon, inlined at build time. Lucide is the only icon library on any ADI surface
+// (adi-family/design/DESIGN.md §9); the SVGs in src/icons/ are copies of
+// adi-family/crates/adi-ui/icons/*.svg, licence included — add one by copying it from there.
+//
+// The wrapper is drawn here so the rules live in one place: stroke 1.5 (Lucide's 2 is too heavy
+// against Geist 400), a size from the four the design allows, `currentColor` so the glyph takes
+// the ink of the text beside it, and `aria-hidden` because every icon sits next to the word it
+// stands for.
+//
+// `brand` draws from src/icons/brands/ instead: a company's own mark (Simple Icons, CC0), which
+// is a filled shape rather than a stroke. Lucide dropped brand marks, and a repository host's
+// logo is the one place a reader looks for one.
+interface Props {
+  name: string;
+  size?: 14 | 16 | 20 | 24;
+  brand?: boolean;
+  class?: string;
+}
+
+const { name, size = 16, brand = false, class: cls } = Astro.props;
+
+const lucide = import.meta.glob('../icons/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const brands = import.meta.glob('../icons/brands/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const raw = brand ? brands[`../icons/brands/${name}.svg`] : lucide[`../icons/${name}.svg`];
+if (!raw) {
+  throw new Error(`no ${brand ? 'brand ' : ''}icon named "${name}" in src/icons — copy it from adi-family/crates/adi-ui/icons`);
+}
+const open = raw.indexOf('<svg');
+const inner = raw
+  .slice(raw.indexOf('>', open) + 1, raw.lastIndexOf('</svg>'))
+  .replace(/<title>.*?<\/title>/, '')
+  .trim();
+---
+
+{
+  brand ? (
+    <svg class:list={['ic', cls]} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" set:html={inner} />
+  ) : (
+    <svg
+      class:list={['ic', cls]}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      set:html={inner}
+    />
+  )
+}

@@ -1,0 +1,47 @@
+---
+// IS ADI ON THIS MACHINE? Ask the machine.
+//
+// `app.adi` is local DNS: it resolves on a machine running ADI and nowhere else, and what answers
+// is that machine's own control panel. So one request to `app.adi/api/health` is the whole
+// question, and it leaves the reader's device only to reach their own laptop — this site is not
+// involved in it and learns nothing from it. It is also the only request a page makes that is
+// not for a file of this site.
+//
+// `no-cors`, because nothing here reads the answer, only whether there was one. Aborted after a
+// beat, so no page ever waits on it.
+//
+// WHAT IT CANNOT DO. The page asks over its own protocol. On http that is `http://app.adi` and
+// it works. On https it is `https://app.adi`, which the front door does serve, but only a browser
+// that has trusted the front door's CA accepts it (mono › crates/adi-hive/src/tls.rs). Until then
+// the answer on https is "no", and the page stays what it is with no script at all: a link to
+// get ADI, with the install link beside it for the reader whose ADI we failed to see. Asking over
+// http from an https page is not an option — browsers block it as mixed content.
+//
+// The answer is remembered for the session, so the second page is right before it paints rather
+// than a beat after. Inline and in the head for the same reason: it runs before first paint.
+---
+
+<script is:inline>
+  (() => {
+    const KEY = 'adi.present';
+    const root = document.documentElement;
+    try {
+      if (sessionStorage.getItem(KEY) === '1') root.dataset.adi = 'yes';
+    } catch (e) {}
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 1500);
+    fetch(location.protocol + '//app.adi/api/health', { mode: 'no-cors', cache: 'no-store', signal: stop.signal })
+      .then(() => {
+        root.dataset.adi = 'yes';
+        try {
+          sessionStorage.setItem(KEY, '1');
+        } catch (e) {}
+      })
+      .catch(() => {
+        try {
+          sessionStorage.setItem(KEY, '0');
+        } catch (e) {}
+      })
+      .finally(() => clearTimeout(timer));
+  })();
+</script>

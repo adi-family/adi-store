@@ -1,0 +1,178 @@
+---
+// / — the shelf: everything the marketplace publishes, as a page anybody can read and link to.
+//
+// In the order a newcomer needs it: what this is, one item worth opening, the ways to narrow
+// the shelf, what is new, then all of it — and under that, the kinds of thing a bundle can
+// carry and the four facts that make installing somebody else's code a reasonable thing to do.
+//
+// THE WHOLE SHELF IS ON THIS PAGE, which is what makes the search box work with no service
+// behind it: typing filters the cards already here (scripts/ui.ts). The sections marked
+// `data-browse` step aside while a query is typed, so the page becomes its results.
+//
+// Nothing on it is measured — there is no "trending", no download count, no rating — because
+// the site has no live data to measure with. "Recently updated" is ordered by dates the
+// manifest and the pinned commits carry.
+//
+// THE ONE ORANGE is the featured item's Install. Cards carry nothing to press.
+import AppIcon from '~/components/AppIcon.astro';
+import Chips from '~/components/Chips.astro';
+import Icon from '~/components/Icon.astro';
+import Seo from '~/components/Seo.astro';
+import Shelf from '~/components/Shelf.astro';
+import Layout from '~/layouts/Layout.astro';
+import { DOWNLOAD_URL, PUBLISH_URL, SITE_NAME } from '~/site';
+import { asset, bundles, featured, recent, shelves } from '~/store/data';
+import { altText, contents, href, installUrl, isVideo, line, publisher } from '~/store/manifest';
+import { listGraph } from '~/store/structured';
+
+const all = bundles();
+const lead = featured();
+const fresh = all.length > 4 ? recent(4) : [];
+const kinds = shelves();
+
+const first = lead?.gallery?.[0];
+const cover = first ? asset(isVideo(first) ? first.poster : first.url, 'shot') : undefined;
+const leadBy = lead && publisher(lead);
+
+const TITLE = `${SITE_NAME} — install things other people built`;
+const LEDE =
+  'Bundles of dashboards, agents, tools and services for ADI, each a git repository pinned to one commit. ' +
+  'Installing clones it onto your own machine: no account, nothing hosted here.';
+---
+
+<Layout title={TITLE} description={LEDE}>
+  <Seo slot="head" title={TITLE} description={LEDE} jsonLd={listGraph(SITE_NAME, '/', all)} />
+
+  <div class="c front">
+    <section class="intro">
+      <h1>Install things other people built — pinned to a commit you can read.</h1>
+      <p class="lede">{LEDE}</p>
+    </section>
+
+    {
+      lead && (
+        <section class="lead" data-browse>
+          <div class="feature">
+            <p class="feature-label">Featured bundle</p>
+            <div class="feature-body">
+              {cover && cover.kind !== 'video' && first && (
+                <a class="feature-shot" href={href(lead)} tabindex="-1" aria-hidden="true">
+                  <img src={cover.thumb ?? cover.src} alt={altText(lead, first, 0)} width={cover.width} height={cover.height} decoding="async" />
+                </a>
+              )}
+              <div class="feature-text">
+                <div class="feature-title">
+                  <AppIcon bundle={lead} size={40} eager />
+                  <div>
+                    <h2><a href={href(lead)}>{lead.name}</a></h2>
+                    {leadBy && <p class="card-by">by {leadBy.name}</p>}
+                  </div>
+                  <span class="tag feature-tag">
+                    <Icon name="box" size={14} />{contents(lead) || 'Bundle'} · pinned commit
+                  </span>
+                </div>
+                {line(lead) && <p class="feature-desc">{line(lead)}</p>}
+                <p class="feature-act">
+                  <a class="btn primary only-adi" href={installUrl(lead)} rel="nofollow">
+                    <Icon name="download" size={16} />Install
+                  </a>
+                  <a class="btn primary if-no-adi" href={DOWNLOAD_URL}>
+                    <Icon name="download" size={16} />Get ADI
+                  </a>
+                  <a class="btn" href={href(lead)}>View details</a>
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="how">
+            <h2>How it works</h2>
+            <p>
+              Every item is a git repository pinned to one exact commit. Installing clones it onto your machine, where
+              you can read every file — and start or stop it from your own panel.
+            </p>
+          </div>
+        </section>
+      )
+    }
+
+    {
+      all.length === 0 ? (
+        <p class="empty">
+          Nothing is published here yet. This site lists what a marketplace manifest carries, and this build was made
+          from an empty one — see <a class="link" href={PUBLISH_URL}>how an item is published</a>.
+        </p>
+      ) : (
+        <>
+          <Chips current="/" />
+
+          {fresh.length > 1 && (
+            <section data-browse>
+              <h2>Recently updated</h2>
+              <Shelf items={fresh} />
+            </section>
+          )}
+
+          <section id="all">
+            <div class="section-head">
+              <h2>All bundles</h2>
+              <span class="count" data-search-count>{all.length}</span>
+            </div>
+            <Shelf items={all} searchable />
+            <p class="empty" data-search-none hidden>
+              Nothing on the shelf matches that. Try fewer words, or a kind — "agent", "dashboard".
+            </p>
+          </section>
+
+          {kinds.length > 0 && (
+            <section data-browse>
+              <h2>Browse by component type</h2>
+              <ul class="kinds">
+                {kinds.map((kind) => (
+                  <li>
+                    <a class="kind" href={`/kind/${kind.slug}/`}>
+                      <span class="kind-title">
+                        <Icon name={kind.icon} size={20} />{kind.title}
+                      </span>
+                      <span class="kind-blurb">{kind.blurb}</span>
+                      <span class="kind-count">{kind.items.length} {kind.items.length === 1 ? 'bundle' : 'bundles'}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )
+    }
+
+    {/* Four facts about how the marketplace works — each one a sentence the installer makes
+        true, not a claim about any item (store/questions.ts cites them). */}
+    <section class="facts" data-browse>
+      <h2>Sovereign and transparent</h2>
+      <div class="facts-grid">
+        <div>
+          <h3>Immutable commit pins</h3>
+          <p>Every item is locked to a full 40-character git commit. It changes on your machine only when you update.</p>
+        </div>
+        <div>
+          <h3>Inert when you want it</h3>
+          <p>
+            Read the code first. From a terminal, <code>--no-start</code> installs without starting anything, and a
+            trigger always lands switched off.
+          </p>
+        </div>
+        <div>
+          <h3>Scoped to projects</h3>
+          <p>Install into a project to keep a bundle's agents, tools and data together — and to hold the same bundle twice.</p>
+        </div>
+        <div>
+          <h3>Publish your own</h3>
+          <p>
+            A marketplace is one JSON manifest at an HTTPS address. No platform, no approval queue, no account.
+            {' '}<a class="link" href={PUBLISH_URL}>How to publish</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layout>
