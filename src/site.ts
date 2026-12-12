@@ -13,7 +13,7 @@ export const SITE_NAME = 'ADI Marketplace';
 export const SITE_URL = (process.env.SITE_URL ?? 'https://store.withadi.dev').replace(/\/+$/, '');
 
 /** The name every machine has this marketplace under: the first half of an install address. */
-export const SOURCE_NAME = 'store';
+export const SOURCE_NAME = 'adi';
 
 /**
  * Where the manifest is published. `scripts/refresh.ts` fetches it into `data/marketplace.json`;
@@ -26,12 +26,16 @@ export const SOURCE_URL =
 /**
  * The reader's own control panel, which is where installing happens.
  *
- * `app.adi` is local DNS: it resolves on a machine running ADI and nowhere else. So this is a
- * handover, not a service — the page ends and that machine's own panel takes over. `?install=1`
- * opens the dialog that asks which project the item goes into (mono › crates/adi-webapp,
- * `open_install`).
+ * `app.adi` is local DNS: it resolves on a machine running ADI and nowhere else. Both
+ * `adi://marketplace/install?...` (native desktop/iOS app) and
+ * `http://app.adi/marketplace/install?...` (browser panel) land on the same handoff page, which
+ * checks whether this marketplace is already added, proposes adding & syncing it if not, and then
+ * opens the install dialog for the selected bundle.
  */
 export const PANEL = 'http://app.adi/marketplace';
+
+/** Custom URL scheme for opening the same install handoff directly inside the ADI app. */
+export const APP_SCHEME = 'adi://marketplace';
 
 /** Where somebody without ADI gets it. */
 export const DOWNLOAD_URL = 'https://withadi.dev/#download';

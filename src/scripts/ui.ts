@@ -2,6 +2,49 @@
 // without it: the gallery is a scrollable strip of anchors, the search box a form, a command
 // selectable text. Nothing here fetches anything.
 
+// ---- install handoff: try the ADI app (adi://), fall back to the browser panel ----------------
+// A link's `href` is the browser panel URL so it works with no script or ⌘-click. When clicked
+// normally, try `adi://` first; if the OS does not recognize the scheme (older ADI.app, Linux,
+// browser-only install) the tab stays focused and we fall back to the browser panel automatically.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-install-app]')) {
+  link.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    const appHref = link.dataset.installApp;
+    const webHref = link.href;
+    if (!appHref || !webHref) return;
+    event.preventDefault();
+
+    let handedOff = false;
+    const cancel = () => {
+      handedOff = true;
+      cleanup();
+    };
+    const onVisibility = () => {
+      if (document.hidden) cancel();
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      window.removeEventListener('blur', cancel);
+      window.removeEventListener('pagehide', cancel);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+
+    window.addEventListener('blur', cancel, { once: true });
+    window.addEventListener('pagehide', cancel, { once: true });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const timer = setTimeout(() => {
+      cleanup();
+      if (!handedOff && !document.hidden) {
+        const opened = window.open(webHref, '_blank', 'noopener,noreferrer');
+        if (!opened) window.location.href = webHref;
+      }
+    }, 700);
+
+    window.location.href = appHref;
+  });
+}
+
 // ---- copy a command ---------------------------------------------------------------------------
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
   button.addEventListener('click', async () => {

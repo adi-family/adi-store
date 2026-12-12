@@ -33,6 +33,7 @@ import {
   day,
   features,
   headline,
+  installAppUrl,
   installUrl,
   keywords,
   license,
@@ -144,13 +145,19 @@ const crumbs: Crumb[] = [
           {bundle.description && <p class="lede">{bundle.description}</p>}
 
           <div class="cta">
-            {/* `rel="nofollow"` on the handover: app.adi resolves on the reader's machine and
-                nowhere else, so to a crawler it is a link to a host that does not exist. */}
-            <a class="btn primary btn-cta only-adi" href={installUrl(bundle)} rel="nofollow">
+            {/* `rel="nofollow"` on the handover: `adi://` opens the ADI app directly, and
+                `app.adi` resolves on the reader's machine and nowhere else. */}
+            <a
+              class="btn primary btn-cta only-adi"
+              href={installUrl(bundle)}
+              data-install-app={installAppUrl(bundle)}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
               <Icon name="download" size={20} />
               <span>
-                <span class="btn-cta-label">Install bundle</span>
-                <span class="btn-cta-note">Opens in your panel · runs on your machine</span>
+                <span class="btn-cta-label">Install in ADI</span>
+                <span class="btn-cta-note">Opens in the ADI app or your browser panel</span>
               </span>
             </a>
             <a class="btn primary btn-cta if-no-adi" href={DOWNLOAD_URL}>
@@ -181,8 +188,27 @@ const crumbs: Crumb[] = [
             </details>
           </div>
 
+          <p class="cta-alt only-adi">
+            Prefer the browser?{' '}
+            <a class="link" href={installUrl(bundle)} target="_blank" rel="noopener noreferrer nofollow">
+              Open in your browser panel
+            </a>.
+          </p>
           <p class="cta-alt if-no-adi">
-            Already running ADI? <a class="link" href={installUrl(bundle)} rel="nofollow">Install it from your panel</a>.
+            Already have ADI?{' '}
+            <a
+              class="link"
+              href={installUrl(bundle)}
+              data-install-app={installAppUrl(bundle)}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+            >
+              Open in ADI
+            </a>{' '}
+            or{' '}
+            <a class="link" href={installUrl(bundle)} target="_blank" rel="noopener noreferrer nofollow">
+              install from your browser panel
+            </a>.
           </p>
 
           <div class="actions">
@@ -283,8 +309,17 @@ const crumbs: Crumb[] = [
               <p class="only-adi">One click: the dialog asks which project it goes into.</p>
               <p class="if-no-adi">ADI runs on your own machine. Once it is there, this is one click.</p>
               <p class="run-act">
-                <a class="btn only-adi" href={installUrl(bundle)} rel="nofollow">
-                  <Icon name="play" size={16} />Open the install dialog
+                <a
+                  class="btn only-adi"
+                  href={installUrl(bundle)}
+                  data-install-app={installAppUrl(bundle)}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                >
+                  <Icon name="play" size={16} />Open in ADI
+                </a>
+                <a class="btn only-adi" href={installUrl(bundle)} target="_blank" rel="noopener noreferrer nofollow">
+                  Open in browser
                 </a>
                 <a class="btn if-no-adi" href={DOWNLOAD_URL}>
                   <Icon name="download" size={16} />Get ADI

@@ -22,7 +22,7 @@
 // in every page that draws it; this site turns every picture into a file of its own at build
 // time (scripts/media.ts), so neither cost applies.
 
-import { PANEL, SITE_NAME, SOURCE_NAME } from '../site';
+import { APP_SCHEME, PANEL, SITE_NAME, SOURCE_NAME, SOURCE_URL } from '../site';
 
 export interface Element {
   kind: string;
@@ -365,9 +365,24 @@ export function address(bundle: Bundle): string {
   return `${SOURCE_NAME}/${bundle.slug}`;
 }
 
-/** Where Install sends a reader: their own panel, with the dialog for this item already open. */
-export function installUrl(bundle: Bundle): string {
-  return `${PANEL}/${address(bundle)}?install=1`;
+function installQuery(bundle: Bundle, element?: string): string {
+  const params = new URLSearchParams({
+    source: SOURCE_URL,
+    name: SOURCE_NAME,
+    slug: bundle.slug,
+  });
+  if (element) params.set('element', element);
+  return params.toString();
+}
+
+/** Deep link that opens the standardized install handoff directly in the ADI app. */
+export function installAppUrl(bundle: Bundle, element?: string): string {
+  return `${APP_SCHEME}/install?${installQuery(bundle, element)}`;
+}
+
+/** Browser link that opens the standardized install handoff in the reader's local panel. */
+export function installUrl(bundle: Bundle, element?: string): string {
+  return `${PANEL}/install?${installQuery(bundle, element)}`;
 }
 
 /** This item's page on this site. */

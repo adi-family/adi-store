@@ -1,7 +1,7 @@
 // The refusals. An entry this site accepts and the installer would refuse is a listing that
 // offers something nobody can install — so each rule the installer enforces has a case here.
 import { describe, expect, test } from 'bun:test';
-import { contents, headline, keywords, metaDescription, parse, parts, publisher, readmeBody, size, sourceLinks } from '../src/store/manifest';
+import { contents, headline, installAppUrl, installUrl, keywords, metaDescription, parse, parts, publisher, readmeBody, size, sourceLinks } from '../src/store/manifest';
 
 const SHA = 'dec70b6ddee3cdf3c3c453395e0cb09f957829a0';
 const entry = (over: Record<string, unknown> = {}) => ({
@@ -115,5 +115,21 @@ describe('what a listing says', () => {
     expect(size(512)).toBe('512 B');
     expect(size(12_400)).toBe('12.4 KB');
     expect(size(9_300_000)).toBe('9.3 MB');
+  });
+
+  test('install links follow the marketplace handoff standard for app and browser', () => {
+    const appLink = new URL(installAppUrl(bundle));
+    expect(appLink.protocol).toBe('adi:');
+    expect(appLink.hostname).toBe('marketplace');
+    expect(appLink.pathname).toBe('/install');
+    expect(appLink.searchParams.get('name')).toBe('adi');
+    expect(appLink.searchParams.get('slug')).toBe('demo');
+    expect(appLink.searchParams.get('source')).toStartWith('https://');
+
+    const browserLink = new URL(installUrl(bundle, 'agents/bot'));
+    expect(browserLink.origin).toBe('http://app.adi');
+    expect(browserLink.pathname).toBe('/marketplace/install');
+    expect(browserLink.searchParams.get('slug')).toBe('demo');
+    expect(browserLink.searchParams.get('element')).toBe('agents/bot');
   });
 });

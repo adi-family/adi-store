@@ -22,7 +22,7 @@ import Shelf from '~/components/Shelf.astro';
 import Layout from '~/layouts/Layout.astro';
 import { DOWNLOAD_URL, PUBLISH_URL, SITE_NAME } from '~/site';
 import { asset, bundles, featured, recent, shelves } from '~/store/data';
-import { altText, contents, href, installUrl, isVideo, line, publisher } from '~/store/manifest';
+import { altText, contents, href, installAppUrl, installUrl, isVideo, line, publisher } from '~/store/manifest';
 import { listGraph } from '~/store/structured';
 
 const all = bundles();
@@ -73,8 +73,14 @@ const LEDE =
                 </div>
                 {line(lead) && <p class="feature-desc">{line(lead)}</p>}
                 <p class="feature-act">
-                  <a class="btn primary only-adi" href={installUrl(lead)} rel="nofollow">
-                    <Icon name="download" size={16} />Install
+                  <a
+                    class="btn primary only-adi"
+                    href={installUrl(lead)}
+                    data-install-app={installAppUrl(lead)}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    <Icon name="download" size={16} />Install in ADI
                   </a>
                   <a class="btn primary if-no-adi" href={DOWNLOAD_URL}>
                     <Icon name="download" size={16} />Get ADI
