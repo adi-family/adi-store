@@ -36,8 +36,15 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-install-
     const timer = setTimeout(() => {
       cleanup();
       if (!handedOff && !document.hidden) {
-        const opened = window.open(webHref, '_blank', 'noopener,noreferrer');
-        if (!opened) window.location.href = webHref;
+        // Don't pass `noopener` in the features string: per the HTML spec that forces
+        // `window.open` to return `null` even when the new tab opened, which would falsely
+        // trigger the same-tab fallback. Clear `opener` after opening instead.
+        const opened = window.open(webHref, '_blank');
+        if (opened) {
+          opened.opener = null;
+        } else {
+          window.location.href = webHref;
+        }
       }
     }, 700);
 
