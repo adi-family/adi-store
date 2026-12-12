@@ -14,13 +14,18 @@ import type { Asset, AssetBook, Role } from './assets';
 import { mediaKey } from './assets';
 import type { FactBook, Facts } from './facts';
 import {
+  bundleCategories,
+  CATEGORIES,
   carries,
+  categoryMeta,
   keywords,
   parse,
   pin,
   released,
   tagSlug,
   type Bundle,
+  type Category,
+  type CategoryMeta,
   type Kind,
   type Manifest,
 } from './manifest';
@@ -85,6 +90,35 @@ export function recent(count: number): Bundle[] {
     .map(({ bundle }) => bundle);
 }
 
+// ---- categories: the primary way to organise and browse the store ------------------------------
+// Every bundle declares one required primary `category` (used in its URL `/<category>/<slug>/`)
+// and up to two additional `categories`. A category page `/<category>/` lists every bundle whose
+// primary or additional categories include it, with primary matches first.
+
+export type CategoryShelf = CategoryMeta & {
+  items: Bundle[];
+};
+
+/** Every curated category with at least one bundle, in catalog order. */
+export function categoryShelves(): CategoryShelf[] {
+  const all = bundles();
+  return CATEGORIES.map((cat) => {
+    const primary = all.filter((bundle) => bundle.category === cat.slug);
+    const secondary = all.filter((bundle) => bundle.category !== cat.slug && bundle.categories?.includes(cat.slug));
+    return { ...cat, items: [...primary, ...secondary] };
+  }).filter((cat) => cat.items.length > 0);
+}
+
+/** The category shelf for a slug, when at least one bundle belongs to it. */
+export function categoryShelf(slug: Category): CategoryShelf | undefined {
+  return categoryShelves().find((cat) => cat.slug === slug);
+}
+
+/** The primary category metadata for a bundle. */
+export function primaryCategory(bundle: Bundle): CategoryMeta {
+  return categoryMeta(bundle.category);
+}
+
 // ---- tags: the pages between the shelf and an item ---------------------------------------------
 // A keyword two items share is a page, `/tag/<slug>/`, listing them. One item's keyword is not —
 // a page that lists one thing is the item's own page with less on it.
@@ -139,15 +173,18 @@ export function section(bundle: Bundle): Hub | undefined {
  * item's page links on to others.
  */
 export function related(bundle: Bundle, count = 3): Bundle[] {
-  const mine = new Set(keywords(bundle).map(tagSlug));
+  const mineTags = new Set(keywords(bundle).map(tagSlug));
+  const mineCats = new Set(bundleCategories(bundle));
   return bundles()
     .filter((other) => other.slug !== bundle.slug)
     .map((other, order) => ({
       other,
       order,
-      shared: keywords(other).filter((word) => mine.has(tagSlug(word))).length,
+      samePrimary: other.category === bundle.category ? 1 : 0,
+      sharedCats: bundleCategories(other).filter((cat) => mineCats.has(cat)).length,
+      sharedTags: keywords(other).filter((word) => mineTags.has(tagSlug(word))).length,
     }))
-    .sort((a, b) => b.shared - a.shared || a.order - b.order)
+    .sort((a, b) => b.samePrimary - a.samePrimary || b.sharedCats - a.sharedCats || b.sharedTags - a.sharedTags || a.order - b.order)
     .slice(0, count)
     .map(({ other }) => other);
 }
@@ -191,6 +228,14 @@ const SHELVES: Omit<Shelf, 'items'>[] = [
  */
 export function shadowsKind(hub: Hub): boolean {
   return SHELVES.some((shelf) => hub.slug === shelf.kind || hub.slug === shelf.slug);
+}
+
+/**
+ * Whether a tag repeats a category page that is already shown in the browse chips (e.g. `automation`
+ * beside Automation, or `game` beside Games).
+ */
+export function shadowsCategory(hub: Hub): boolean {
+  return categoryShelves().some((cat) => hub.slug === cat.slug || `${hub.slug}s` === cat.slug);
 }
 
 /** Every kind at least one bundle carries, in the order above. */

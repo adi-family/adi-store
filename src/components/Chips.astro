@@ -3,7 +3,8 @@
 // share — less the tags that only repeat a kind (store/data.ts, `shadowsKind`). Each chip is a page of its own — a plain link, so it works with no script, can be
 // linked to, and is cached like everything else. The current one is lit with a tone, never the
 // accent (DESIGN.md §6, segmented control).
-import { hubs, shadowsKind, shelves } from '~/store/data';
+import { categoryShelves, hubs, shadowsCategory, shadowsKind, shelves } from '~/store/data';
+import { categoryHref } from '~/store/manifest';
 
 interface Props {
   /** The path of the page this row is drawn on, so its chip can be the lit one. */
@@ -13,9 +14,10 @@ interface Props {
 const { current } = Astro.props;
 const chips = [
   { href: '/', label: 'All' },
+  ...categoryShelves().map((cat) => ({ href: categoryHref(cat.slug), label: cat.title })),
   ...shelves().map((shelf) => ({ href: `/kind/${shelf.slug}/`, label: shelf.title })),
   ...hubs()
-    .filter((hub) => !shadowsKind(hub) || `/tag/${hub.slug}/` === current)
+    .filter((hub) => (!shadowsKind(hub) && !shadowsCategory(hub)) || `/tag/${hub.slug}/` === current)
     .map((hub) => ({ href: `/tag/${hub.slug}/`, label: hub.word })),
 ];
 ---

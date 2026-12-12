@@ -59,9 +59,45 @@ export interface Publisher {
   url?: string;
 }
 
+export const CATEGORIES = [
+  { slug: 'ai', title: 'AI & Agents', blurb: 'Assistants, prompts, and model integrations', schemaCategory: 'UtilitiesApplication' },
+  { slug: 'automation', title: 'Automation', blurb: 'Workflows, triggers, and background jobs', schemaCategory: 'BusinessApplication' },
+  { slug: 'business', title: 'Business', blurb: 'CRM, operations, and team workflows', schemaCategory: 'BusinessApplication' },
+  { slug: 'communication', title: 'Communication', blurb: 'Messaging, email, and notifications', schemaCategory: 'CommunicationApplication' },
+  { slug: 'data', title: 'Data & Analytics', blurb: 'Databases, dashboards, and reporting', schemaCategory: 'BusinessApplication' },
+  { slug: 'design', title: 'Design & Media', blurb: 'Graphics, audio, video, and creative tools', schemaCategory: 'DesignApplication' },
+  { slug: 'developer', title: 'Developer Tools', blurb: 'Code, git, APIs, and engineering utilities', schemaCategory: 'DeveloperApplication' },
+  { slug: 'finance', title: 'Finance', blurb: 'Invoicing, billing, and accounting', schemaCategory: 'FinanceApplication' },
+  { slug: 'games', title: 'Games', blurb: 'Puzzles, arcade classics, and playable apps', schemaCategory: 'GameApplication' },
+  { slug: 'news', title: 'News & Reading', blurb: 'Feeds, articles, and information triage', schemaCategory: 'NewsApplication' },
+  { slug: 'productivity', title: 'Productivity', blurb: 'Notes, tasks, calendars, and personal workflows', schemaCategory: 'ProductivityApplication' },
+  { slug: 'security', title: 'Security', blurb: 'Auditing, secrets, and access tools', schemaCategory: 'SecurityApplication' },
+  { slug: 'utilities', title: 'Utilities', blurb: 'Everyday tools and system helpers', schemaCategory: 'UtilitiesApplication' },
+] as const;
+
+export type CategoryMeta = (typeof CATEGORIES)[number];
+export type Category = CategoryMeta['slug'];
+
+/** Maximum number of additional categories an app may declare beyond its primary `category`. */
+export const MAX_ADDITIONAL_CATEGORIES = 2;
+
+const CATEGORY_MAP = new Map<string, CategoryMeta>(CATEGORIES.map((cat) => [cat.slug, cat]));
+
+export function isCategory(value: string): value is Category {
+  return CATEGORY_MAP.has(value);
+}
+
+export function categoryMeta(slug: Category): CategoryMeta {
+  return CATEGORY_MAP.get(slug)!;
+}
+
 export interface Bundle {
   slug: string;
   name: string;
+  /** Primary category slug: required, forms the app's URL `/<category>/<slug>/`. */
+  category: Category;
+  /** Up to two additional category slugs: the app also appears on those `/<category>/` pages. */
+  categories?: Category[];
   description?: string;
   /** The one-line form of the description, for a card on the shelf. */
   summary?: string;
@@ -140,6 +176,44 @@ function lines(slug: string, field: string, value: unknown): void {
 
 function text(slug: string, field: string, value: unknown): void {
   if (value !== undefined && typeof value !== 'string') unreadable(slug, field, 'a string');
+}
+
+function validateCategory(slug: string, value: unknown): Category {
+  if (typeof value !== 'string' || !value.trim()) {
+    unreadable(slug, 'category', `one of: ${CATEGORIES.map((c) => c.slug).join(', ')}`);
+  }
+  const normalized = value.trim().toLowerCase();
+  if (!isCategory(normalized)) {
+    unreadable(slug, 'category', `one of: ${CATEGORIES.map((c) => c.slug).join(', ')} (got "${value}")`);
+  }
+  return normalized;
+}
+
+function validateAdditionalCategories(slug: string, primary: Category, value: unknown): Category[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) {
+    unreadable(slug, 'categories', `a list of up to ${MAX_ADDITIONAL_CATEGORIES} category slugs`);
+  }
+  if (value.length > MAX_ADDITIONAL_CATEGORIES) {
+    unreadable(slug, 'categories', `at most ${MAX_ADDITIONAL_CATEGORIES} additional categories (got ${value.length})`);
+  }
+  const seen = new Set<Category>([primary]);
+  const out: Category[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !item.trim()) {
+      unreadable(slug, 'categories', `category slugs from: ${CATEGORIES.map((c) => c.slug).join(', ')}`);
+    }
+    const normalized = item.trim().toLowerCase();
+    if (!isCategory(normalized)) {
+      unreadable(slug, 'categories', `category slugs from: ${CATEGORIES.map((c) => c.slug).join(', ')} (got "${item}")`);
+    }
+    if (seen.has(normalized)) {
+      unreadable(slug, 'categories', `distinct categories that do not repeat primary "${primary}" (duplicate "${normalized}")`);
+    }
+    seen.add(normalized);
+    out.push(normalized);
+  }
+  return out;
 }
 
 /** The listing fields, held to their shape: a page built from a string where a list was meant is a page of letters. */
@@ -225,7 +299,16 @@ function validate(bundle: Bundle): Bundle {
     if (!SAFE_NAME.test(element.name?.trim() ?? '')) refuse(slug, 'an element name that is not one segment', element.name ?? '');
   }
   validateListing(bundle, slug);
-  return { ...bundle, slug, repo, commit: commit.toLowerCase() };
+  const category = validateCategory(slug, bundle.category);
+  const categories = validateAdditionalCategories(slug, category, bundle.categories);
+  return {
+    ...bundle,
+    slug,
+    repo,
+    commit: commit.toLowerCase(),
+    category,
+    ...(categories !== undefined ? { categories } : {}),
+  };
 }
 
 /**
@@ -385,9 +468,19 @@ export function installUrl(bundle: Bundle, element?: string): string {
   return `${PANEL}/install?${installQuery(bundle, element)}`;
 }
 
+/** Every category an item belongs to, primary first. */
+export function bundleCategories(bundle: Bundle): Category[] {
+  return [bundle.category, ...(bundle.categories ?? [])];
+}
+
+/** A category page's path on this site. */
+export function categoryHref(category: Category): string {
+  return `/${category}/`;
+}
+
 /** This item's page on this site. */
 export function href(bundle: Bundle): string {
-  return `/apps/${bundle.slug}/`;
+  return `/${bundle.category}/${bundle.slug}/`;
 }
 
 /** A repository as a listing says it: the host and path, scheme and `.git` dropped. */

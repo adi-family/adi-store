@@ -1,0 +1,59 @@
+---
+// /<category>/ — the bundles in one curated category (primary or additional).
+import Chips from '~/components/Chips.astro';
+import Icon from '~/components/Icon.astro';
+import Seo from '~/components/Seo.astro';
+import Shelf from '~/components/Shelf.astro';
+import Layout from '~/layouts/Layout.astro';
+import { SITE_NAME } from '~/site';
+import { categoryShelves, type CategoryShelf } from '~/store/data';
+import { categoryHref } from '~/store/manifest';
+import { absolute, categoryGraph, type Crumb } from '~/store/structured';
+
+export function getStaticPaths() {
+  return categoryShelves().map((category) => ({ params: { category: category.slug }, props: { category } }));
+}
+
+interface Props {
+  category: CategoryShelf;
+}
+
+const { category } = Astro.props;
+const title = `${category.title} — ${category.items.length} ${category.items.length === 1 ? 'bundle' : 'bundles'} for ADI — ${SITE_NAME}`;
+const description = `${category.blurb}. ${category.items.length} ${category.items.length === 1 ? 'bundle' : 'bundles'} on the ${SITE_NAME}: ${category.items.map((item) => item.name).join(', ')}.`;
+const crumbs: Crumb[] = [{ name: SITE_NAME, url: absolute('/') }, { name: category.title }];
+---
+
+<Layout title={title} description={description}>
+  <Seo
+    slot="head"
+    title={`${category.title} — ${SITE_NAME}`}
+    description={description}
+    jsonLd={categoryGraph(category, crumbs)}
+  />
+
+  <div class="c front">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a class="crumbs-back" href="/" aria-label="Back">
+        <Icon name="arrow-left" size={16} />
+      </a>
+      <ol>
+        <li><a href="/">Marketplace</a></li>
+        <li aria-current="page">{category.title}</li>
+      </ol>
+    </nav>
+
+    <section class="intro">
+      <h1>{category.title}</h1>
+      <p class="lede">
+        {category.blurb} — {category.items.length} {category.items.length === 1 ? 'bundle' : 'bundles'}.
+      </p>
+    </section>
+
+    <Chips current={categoryHref(category.slug)} />
+
+    <section>
+      <Shelf items={category.items} />
+    </section>
+  </div>
+</Layout>

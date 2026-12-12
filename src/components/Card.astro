@@ -6,7 +6,7 @@
 // `data-search` is everything a reader might type to find it, folded to lower case once at build
 // time, so the front page's filter is a substring test and needs no index file.
 import AppIcon from '~/components/AppIcon.astro';
-import { contents, href, keywords, line, publisher, type Bundle } from '~/store/manifest';
+import { bundleCategories, categoryMeta, contents, href, keywords, line, publisher, type Bundle } from '~/store/manifest';
 
 interface Props {
   item: Bundle;
@@ -15,7 +15,8 @@ interface Props {
 const { item } = Astro.props;
 const who = publisher(item);
 const carried = contents(item);
-const haystack = [item.name, item.slug, item.summary, item.description, item.tagline, who?.name, carried, ...keywords(item)]
+const cats = bundleCategories(item).flatMap((slug) => [slug, categoryMeta(slug).title]);
+const haystack = [item.name, item.slug, item.summary, item.description, item.tagline, who?.name, carried, ...cats, ...keywords(item)]
   .filter(Boolean)
   .join(' ')
   .toLowerCase();

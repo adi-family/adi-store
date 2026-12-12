@@ -3,8 +3,8 @@
 // such day carries no <lastmod> rather than the build's, which would claim every page changed
 // every day.
 import type { APIRoute } from 'astro';
-import { bundles, dated, hubs, shelves } from '~/store/data';
-import { href } from '~/store/manifest';
+import { bundles, categoryShelves, dated, hubs, shelves } from '~/store/data';
+import { categoryHref, href } from '~/store/manifest';
 import { absolute } from '~/store/structured';
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -12,6 +12,7 @@ const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;
 export const GET: APIRoute = () => {
   const pages: { path: string; modified?: string }[] = [
     { path: '/' },
+    ...categoryShelves().map((cat) => ({ path: categoryHref(cat.slug) })),
     ...bundles().map((bundle) => ({ path: href(bundle), modified: dated(bundle) })),
     ...hubs().map((hub) => ({ path: `/tag/${hub.slug}/` })),
     ...shelves().map((shelf) => ({ path: `/kind/${shelf.slug}/` })),

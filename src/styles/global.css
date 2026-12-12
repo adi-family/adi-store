@@ -185,12 +185,6 @@ html:not(.js) .js-only {
   line-height: 1.35;
 }
 
-.btn-cta-alt {
-  height: 100%;
-  padding-inline: var(--s4);
-  font-size: 15px;
-}
-
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -894,52 +888,6 @@ body[data-searching] [data-browse] {
   font-size: var(--fs-small);
 }
 
-/* The menu under "Install to project…": a <details>, so it opens with no script. A border and
-   a raised surface lift it — flat UI casts no shadow (§8). */
-.menu {
-  position: relative;
-}
-
-.menu summary {
-  list-style: none;
-}
-
-.menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.menu-body {
-  position: absolute;
-  top: calc(100% + var(--s2));
-  left: 0;
-  z-index: 10;
-  width: min(560px, 100vw - 48px);
-  padding: var(--s4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-lg);
-  background: var(--bg-raise);
-}
-
-.menu-title {
-  margin-bottom: var(--s2);
-  color: var(--ink-3);
-  font-size: var(--fs-label);
-}
-
-.menu-body .cmd {
-  margin-bottom: var(--s4);
-}
-
-.menu-body .cmd pre,
-.run .cmd pre {
-  background: var(--bg);
-}
-
-.menu-note {
-  color: var(--ink-2);
-  font-size: var(--fs-small);
-}
-
 /* The gallery. A scroll-snap strip: every picture is in the page, and the browser moves it. */
 .gallery {
   min-width: 0;
@@ -1145,40 +1093,6 @@ body[data-searching] [data-browse] {
 
 .bullets li + li {
   margin-top: var(--s1);
-}
-
-/* How to run it: two ways, side by side, one hairline between. */
-.run {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-}
-
-.run-col {
-  min-width: 0;
-  padding: var(--s4);
-}
-
-.run-col + .run-col {
-  border-left: 1px solid var(--line);
-}
-
-.run h3 {
-  font-size: var(--fs-ui);
-  font-weight: 500;
-}
-
-.run p {
-  margin-top: var(--s2);
-  color: var(--ink-2);
-  font-size: var(--fs-small);
-}
-
-.run .run-act {
-  margin-top: var(--s3);
-}
-
-.run .cmd {
-  margin-top: var(--s2);
 }
 
 .qa > div + div {
@@ -1406,9 +1320,7 @@ body[data-searching] [data-browse] {
    (below), where a command has to fit. */
 .facts code,
 .point code,
-.menu-note code,
-.qa code,
-.run p code {
+.qa code {
   white-space: nowrap;
 }
 
@@ -1510,18 +1422,11 @@ body[data-searching] [data-browse] {
   }
 
   .points,
-  .run,
   .facts-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .run-col + .run-col {
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .qa code,
-  .run p code {
+  .qa code {
     white-space: normal;
     overflow-wrap: anywhere;
   }

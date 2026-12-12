@@ -1,12 +1,29 @@
 // The refusals. An entry this site accepts and the installer would refuse is a listing that
 // offers something nobody can install — so each rule the installer enforces has a case here.
 import { describe, expect, test } from 'bun:test';
-import { contents, headline, installAppUrl, installUrl, keywords, metaDescription, parse, parts, publisher, readmeBody, size, sourceLinks } from '../src/store/manifest';
+import {
+  bundleCategories,
+  categoryHref,
+  contents,
+  headline,
+  href,
+  installAppUrl,
+  installUrl,
+  keywords,
+  metaDescription,
+  parse,
+  parts,
+  publisher,
+  readmeBody,
+  size,
+  sourceLinks,
+} from '../src/store/manifest';
 
 const SHA = 'dec70b6ddee3cdf3c3c453395e0cb09f957829a0';
 const entry = (over: Record<string, unknown> = {}) => ({
   slug: 'demo',
   name: 'Demo',
+  category: 'utilities',
   repo: 'https://github.com/adi-family/mp-demo.git',
   commit: SHA,
   ...over,
@@ -45,6 +62,13 @@ describe('parse', () => {
   });
 
   test.each([
+    ['missing primary category', { category: undefined }],
+    ['an unknown primary category', { category: 'not-a-category' }],
+    ['categories as a string', { categories: 'developer' }],
+    ['more than two additional categories', { categories: ['developer', 'productivity', 'ai'] }],
+    ['an unknown additional category', { categories: ['unknown'] }],
+    ['an additional category repeating primary', { category: 'news', categories: ['news'] }],
+    ['duplicate additional categories', { category: 'news', categories: ['ai', 'ai'] }],
     ['features as a string', { features: 'fast' }],
     ['an empty keyword', { keywords: ['game', ' '] }],
     ['a day that does not exist', { released: '2026-02-30' }],
@@ -53,6 +77,15 @@ describe('parse', () => {
     ['a release with no version', { changelog: [{ notes: ['x'] }] }],
   ])('will not build a page from %s', (_what, over) => {
     expect(() => one(over)).toThrow(/cannot read/);
+  });
+
+  test('normalises category and additional categories and builds category-based URLs', () => {
+    const item = one({ category: ' News ', categories: ['Productivity', 'ai'] });
+    expect(item.category).toBe('news');
+    expect(item.categories).toEqual(['productivity', 'ai']);
+    expect(bundleCategories(item)).toEqual(['news', 'productivity', 'ai']);
+    expect(href(item)).toBe('/news/demo/');
+    expect(categoryHref(item.category)).toBe('/news/');
   });
 
   test('accepts an inline icon: the build turns it into a file', () => {

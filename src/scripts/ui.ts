@@ -88,18 +88,6 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]'
   });
 }
 
-// ---- a menu closes when the reader looks elsewhere ---------------------------------------------
-for (const menu of document.querySelectorAll<HTMLDetailsElement>('details[data-menu]')) {
-  document.addEventListener('click', (event) => {
-    if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
-  });
-  menu.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !menu.open) return;
-    menu.open = false;
-    menu.querySelector('summary')?.focus();
-  });
-}
-
 // ---- the gallery ------------------------------------------------------------------------------
 for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
   const stage = gallery.querySelector<HTMLElement>('[data-stage]');

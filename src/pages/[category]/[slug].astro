@@ -1,23 +1,22 @@
 ---
-// /apps/<slug>/ — one item, for somebody deciding whether to run it.
+// /<category>/<slug>/ — one item, for somebody deciding whether to run it.
 //
 // Two bands. The first, on the dimmer surface, is the decision: what it is, the one button, the
 // pictures. The second is the evidence, in the order a reader checks it — what is inside, what
-// installing does, what it does, how to run it, the publisher's long form, questions — with the
+// installing does, what it does, the publisher's long form, questions — with the
 // machine facts in a column beside it, where a reader checking a commit id knows to look and a
 // reader deciding is not made to read past them.
 //
 // A BLOCK WITH NOTHING TO SAY IS LEFT OFF. Features, usage, requirements, the changelog and the
 // readme are the publisher's words and exist only when the entry carries them; the marketplace
 // does not write an item's features for it. What this page does write — how installing works,
-// the install commands, its own five answers — is true of every item by construction
+// its own five answers — is true of every item by construction
 // (store/questions.ts says where each sentence comes from).
 //
 // THE ONE ORANGE is the install button. Two are in the markup and one is ever drawn: "Install
 // bundle" on a machine that answered at app.adi, "Get ADI" everywhere else
 // (components/AskAdi.astro). Every other button on the page is the plain default.
 import AppIcon from '~/components/AppIcon.astro';
-import Command from '~/components/Command.astro';
 import Gallery from '~/components/Gallery.astro';
 import Icon from '~/components/Icon.astro';
 import Inline from '~/components/Inline.astro';
@@ -26,9 +25,12 @@ import Seo from '~/components/Seo.astro';
 import Shelf from '~/components/Shelf.astro';
 import Layout from '~/layouts/Layout.astro';
 import { DOWNLOAD_URL, SITE_NAME, SOURCE_URL } from '~/site';
-import { bundles, facts, hub, related, section } from '~/store/data';
+import { bundles, facts, hub, primaryCategory, related } from '~/store/data';
 import {
   address,
+  bundleCategories,
+  categoryHref,
+  categoryMeta,
   changelog,
   day,
   features,
@@ -57,7 +59,10 @@ import { arrival, questions } from '~/store/questions';
 import { absolute, itemGraph, shareImage, type Crumb } from '~/store/structured';
 
 export function getStaticPaths() {
-  return bundles().map((bundle) => ({ params: { slug: bundle.slug }, props: { bundle } }));
+  return bundles().map((bundle) => ({
+    params: { category: bundle.category, slug: bundle.slug },
+    props: { bundle },
+  }));
 }
 
 interface Props {
@@ -66,8 +71,6 @@ interface Props {
 
 const { bundle } = Astro.props;
 const included = parts(bundle);
-const services = included.filter((part) => part.kind === 'service');
-const dashboards = included.filter((part) => part.kind === 'dashboard');
 const tags = keywords(bundle);
 const who = publisher(bundle);
 const known = facts(bundle);
@@ -80,7 +83,8 @@ const readme = readmeBody(bundle);
 const log = changelog(bundle);
 const faq = questions(bundle);
 const others = related(bundle, 4);
-const shelf = section(bundle);
+const primary = primaryCategory(bundle);
+const allCategories = bundleCategories(bundle).map((slug) => categoryMeta(slug));
 const where = address(bundle);
 const links = sourceLinks(bundle);
 const pin = shortCommit(bundle.commit);
@@ -89,7 +93,7 @@ const hasGallery = (bundle.gallery ?? []).length > 0;
 
 const crumbs: Crumb[] = [
   { name: SITE_NAME, url: absolute('/') },
-  ...(shelf ? [{ name: shelf.word, url: absolute(`/tag/${shelf.slug}/`) }] : []),
+  { name: primary.title, url: absolute(categoryHref(primary.slug)) },
   { name: bundle.name },
 ];
 ---
@@ -111,12 +115,12 @@ const crumbs: Crumb[] = [
               stylesheet, so a screen reader hears three places and not three places and two
               chevrons. */}
           <nav class="crumbs" aria-label="Breadcrumb">
-            <a class="crumbs-back" href={shelf ? `/tag/${shelf.slug}/` : '/'} aria-label="Back">
+            <a class="crumbs-back" href={categoryHref(primary.slug)} aria-label="Back">
               <Icon name="arrow-left" size={16} />
             </a>
             <ol>
               <li><a href="/">Marketplace</a></li>
-              {shelf && <li><a href={`/tag/${shelf.slug}/`}>{shelf.word}</a></li>}
+              <li><a href={categoryHref(primary.slug)}>{primary.title}</a></li>
               <li aria-current="page">{bundle.name}</li>
             </ol>
           </nav>
@@ -155,10 +159,7 @@ const crumbs: Crumb[] = [
               rel="noopener noreferrer nofollow"
             >
               <Icon name="download" size={20} />
-              <span>
-                <span class="btn-cta-label">Install in ADI</span>
-                <span class="btn-cta-note">Opens in the ADI app or your browser panel</span>
-              </span>
+              <span class="btn-cta-label">Install in ADI</span>
             </a>
             <a class="btn primary btn-cta if-no-adi" href={DOWNLOAD_URL}>
               <Icon name="download" size={20} />
@@ -167,25 +168,6 @@ const crumbs: Crumb[] = [
                 <span class="btn-cta-note">For macOS, Linux and Windows</span>
               </span>
             </a>
-
-            {/* The panel's dialog asks which project an install goes into; a terminal is told.
-                A <details>, so the menu opens with no script. */}
-            <details class="menu" data-menu>
-              <summary class="btn btn-cta-alt">
-                Install to project…
-                <Icon name="chevron-down" size={16} />
-              </summary>
-              <div class="menu-body">
-                <p class="menu-title">Into a project you already have</p>
-                <Command text={`adi-mono marketplace install ${where} --project <id>`} label="Copy the command that installs into a project" />
-                <p class="menu-title">Into a new project of its own</p>
-                <Command text={`adi-mono marketplace install ${where} --new-project "${bundle.name}"`} label="Copy the command that installs into a new project" />
-                <p class="menu-note">
-                  A project keeps the bundle's agents, tools and data in one place, and is the only way to hold the same
-                  bundle twice. The panel's install dialog asks the same question.
-                </p>
-              </div>
-            </details>
           </div>
 
           <p class="cta-alt only-adi">
@@ -301,49 +283,6 @@ const crumbs: Crumb[] = [
           </section>
         )}
 
-        <section id="run">
-          <h2>How to run it</h2>
-          <div class="run">
-            <div class="run-col">
-              <h3>From your panel</h3>
-              <p class="only-adi">One click: the dialog asks which project it goes into.</p>
-              <p class="if-no-adi">ADI runs on your own machine. Once it is there, this is one click.</p>
-              <p class="run-act">
-                <a
-                  class="btn only-adi"
-                  href={installUrl(bundle)}
-                  data-install-app={installAppUrl(bundle)}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                >
-                  <Icon name="play" size={16} />Open in ADI
-                </a>
-                <a class="btn only-adi" href={installUrl(bundle)} target="_blank" rel="noopener noreferrer nofollow">
-                  Open in browser
-                </a>
-                <a class="btn if-no-adi" href={DOWNLOAD_URL}>
-                  <Icon name="download" size={16} />Get ADI
-                </a>
-              </p>
-            </div>
-            <div class="run-col">
-              <h3>From a terminal</h3>
-              <Command text={`adi-mono marketplace sync\nadi-mono marketplace install ${where}`} label="Copy the install commands" />
-              {/* A parked service's address is the docs' own form — `<marketplace>/<slug>/
-                  services/<name>` (mono › apps/docs marketplace.mdx). */}
-              {services.map((service) => (
-                <p class="run-note">
-                  Installed with <code>--no-start</code>? Bring the hive service up with{' '}
-                  <code>adi-mono marketplace start {where}/services/{service.name}</code>.
-                </p>
-              ))}
-              {dashboards.length > 0 && (
-                <p class="run-note">A dashboard starts and stops from the Dashboards page of your panel.</p>
-              )}
-            </div>
-          </div>
-        </section>
-
         {how && (
           <section>
             <h2>How to use it</h2>
@@ -384,6 +323,17 @@ const crumbs: Crumb[] = [
         <section class="panel">
           <h2>Details</h2>
           <dl class="kv">
+            <div>
+              <dt>{allCategories.length === 1 ? 'Category' : 'Categories'}</dt>
+              <dd>
+                {allCategories.map((cat, i) => (
+                  <>
+                    {i > 0 && ', '}
+                    <a href={categoryHref(cat.slug)}>{cat.title}</a>
+                  </>
+                ))}
+              </dd>
+            </div>
             {who && (
               <div>
                 <dt>Publisher</dt>

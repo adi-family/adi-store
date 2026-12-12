@@ -8,9 +8,11 @@
 //       manifest has no field for it. `GameApplication` only for an entry whose own keywords say
 //       `game`.
 import { HOME_URL, PRICING_URL, SITE_NAME, SITE_URL } from '../site';
-import { asset, dated, type Hub, type Shelf } from './data';
+import { asset, dated, type CategoryShelf, type Hub, type Shelf } from './data';
 import {
   altText,
+  categoryHref,
+  categoryMeta,
   changelog,
   features,
   href,
@@ -74,6 +76,7 @@ export function itemGraph(bundle: Bundle, crumbs: Crumb[], faq: Question[]) {
   const version = bundle.version?.trim();
   const latest = changelog(bundle).find((release) => release.version === version);
   const tags = keywords(bundle);
+  const appCategory = categoryMeta(bundle.category).schemaCategory;
 
   const software = {
     '@type': 'SoftwareApplication',
@@ -81,7 +84,7 @@ export function itemGraph(bundle: Bundle, crumbs: Crumb[], faq: Question[]) {
     name: bundle.name.trim(),
     description: bundle.description?.trim() || metaDescription(bundle),
     url,
-    ...(tags.some((word) => word.toLowerCase() === 'game') && { applicationCategory: 'GameApplication' }),
+    ...(appCategory && { applicationCategory: appCategory }),
     softwareRequirements: HOME_URL,
     ...(version && { softwareVersion: version }),
     ...(when && { dateModified: when }),
@@ -157,6 +160,8 @@ export function listGraph(name: string, path: string, items: Bundle[], crumbs: C
   };
 }
 
+export const categoryGraph = (category: CategoryShelf, crumbs: Crumb[]) =>
+  listGraph(`${SITE_NAME}: ${category.title}`, categoryHref(category.slug), category.items, crumbs);
 export const hubGraph = (hub: Hub, crumbs: Crumb[]) => listGraph(`${SITE_NAME}: ${hub.word}`, `/tag/${hub.slug}/`, hub.items, crumbs);
 export const shelfGraph = (shelf: Shelf, crumbs: Crumb[]) =>
   listGraph(`${SITE_NAME}: ${shelf.title}`, `/kind/${shelf.slug}/`, shelf.items, crumbs);
