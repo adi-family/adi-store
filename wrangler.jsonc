@@ -15,6 +15,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "adi-store",
   "compatibility_date": "2026-12-01",
+  // The public address. A custom domain makes Cloudflare create the DNS record and the
+  // certificate itself.
+  // The withadi.dev account, which owns the zone — not the personal account an OAuth login
+  // defaults to. Deploy with that account's token (CLOUDFLARE_API_TOKEN).
+  "account_id": "5b81c76ca545338aa9e85215c001a768",
+  "routes": [{ "pattern": "store.withadi.dev", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     // An address that is not a file gets dist/404.html with a 404 status.
