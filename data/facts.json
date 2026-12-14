@@ -5,11 +5,47 @@
     "files": 3,
     "bytes": 4143
   },
+  "auth0@c70cc49517bdc23b9d70fc7c04c8d37425daccb6": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:14Z",
+    "files": 3,
+    "bytes": 2398
+  },
+  "box@8a02275e2c6adaf3a4719b4d3943febf4beed6e8": {
+    "checked": true,
+    "committed": "2026-12-14T05:10:05Z",
+    "files": 3,
+    "bytes": 2383
+  },
+  "calcom@ce80c74b375e3cb1b9ad748017abbf026c511aa1": {
+    "checked": true,
+    "committed": "2026-12-14T05:10:11Z",
+    "files": 3,
+    "bytes": 2579
+  },
+  "canva@a5b6cd29bf83d0b6d7920bef260a14021b171ee4": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:27Z",
+    "files": 3,
+    "bytes": 2449
+  },
+  "clickup@6586918804ce9a49d43523c24ff9850d37d327cc": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:59Z",
+    "files": 3,
+    "bytes": 2733
+  },
   "cloudflare@5db089c7afdbd78ce00afd6250ee3256e4fe9cee": {
     "checked": true,
     "committed": "2026-12-14T04:51:55Z",
     "files": 3,
     "bytes": 2386
+  },
+  "context7@b5a4712b197fbf805f7c179b73b2b1896865b461": {
+    "checked": true,
+    "committed": "2026-12-14T05:08:49Z",
+    "files": 3,
+    "bytes": 2476
   },
   "figma@6ca29f5a2a76431abf30052df0c0c3197b172075": {
     "checked": true,
@@ -41,11 +77,29 @@
     "files": 47,
     "bytes": 7108397
   },
+  "launchdarkly@ac45ea820c31590dbf7e95c48b08aac08c977a25": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:08Z",
+    "files": 3,
+    "bytes": 2378
+  },
   "linear@af23516a992e4c4b9fbd03909a456a9c8a696e56": {
     "checked": true,
     "committed": "2026-12-14T04:51:22Z",
     "files": 3,
     "bytes": 2481
+  },
+  "miro@a50f00e3ce88f50df2a09a719ffe435be6d3e0bc": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:33Z",
+    "files": 3,
+    "bytes": 2308
+  },
+  "monday@89f2aaab3bd9a54a304e67c47c28c78c1c90a161": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:52Z",
+    "files": 3,
+    "bytes": 2381
   },
   "n8n-toolbox@c2d7a7a2e001c75fa0448dedfdf246a33ea620f8": {
     "checked": true,
@@ -59,11 +113,29 @@
     "files": 13,
     "bytes": 1576374
   },
+  "neon@a562aacfa5a5391b2abd057abb5d0c65eda5d5bd": {
+    "checked": true,
+    "committed": "2026-12-14T05:08:55Z",
+    "files": 3,
+    "bytes": 2387
+  },
   "notion@e8fe54786ebb17e6a5aeb0302be5b6ab78f478e4": {
     "checked": true,
     "committed": "2026-12-14T04:51:29Z",
     "files": 3,
     "bytes": 2281
+  },
+  "pagerduty@f8d14aecfa906fa56340cc6fcbaceae4b78c8b7e": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:02Z",
+    "files": 3,
+    "bytes": 2461
+  },
+  "posthog@85cf1e1d97b12d909f5341a36ab258007d6e626d": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:21Z",
+    "files": 3,
+    "bytes": 2376
   },
   "producthunt@3661a8770b1ec9bff5b2d48b9f610c2376fb31c7": {
     "checked": true,
@@ -106,5 +178,17 @@
     "committed": "2026-12-14T04:52:07Z",
     "files": 3,
     "bytes": 2126
+  },
+  "webflow@aaf644ba59f4157b208838e4719385853ed8605d": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:39Z",
+    "files": 3,
+    "bytes": 2243
+  },
+  "zapier@377172acef67be1f3762e2d3ca745b2dad80e877": {
+    "checked": true,
+    "committed": "2026-12-14T05:09:46Z",
+    "files": 3,
+    "bytes": 2438
   }
 }
