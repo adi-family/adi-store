@@ -2,192 +2,112 @@
   "name": "ADI starter apps",
   "apps": [
     {
-      "slug": "game-2048",
-      "name": "2048",
-      "category": "games",
-      "description": "The classic 2048 sliding-tile puzzle, frontend-only, with slide/merge animations and a best score kept in localStorage.",
-      "keywords": [
-        "game",
-        "2048",
-        "puzzle"
-      ],
-      "version": "1.0.1",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='6' y='6' width='16' height='16' rx='3' fill='%23EEE4DA'/><rect x='26' y='6' width='16' height='16' rx='3' fill='%23F2B179'/><rect x='6' y='26' width='16' height='16' rx='3' fill='%23F67C5F'/><rect x='26' y='26' width='16' height='16' rx='3' fill='%23E8532A'/></svg>",
-      "repo": "https://github.com/adi-family/mp-game-2048.git",
-      "commit": "dec70b6ddee3cdf3c3c453395e0cb09f957829a0",
-      "branch": "main",
-      "readme": "# 2048\n\nThe classic 2048, as one dashboard — a 4×4 sliding-tile puzzle with real slide/merge animations,\na best score that survives a reload, and nothing on the backend: every rule lives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-2048` | the game itself — frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-2048\n```\n\nIt arrives archived, same as every dashboard — start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-2048/dashboards/game-2048\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\n2048's entire rulebook — sliding, merging, spawning, win/lose detection — runs client-side; there\nis nothing for a server to compute or to keep private. The backend half of this dashboard exists\nonly because the dashboard contract (`guides/dashboards.md`) needs one: it is the template's\nown unmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something\nto poll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook —\npure functions over a plain 4×4 number grid, no DOM, no randomness that isn't passed in as an\nargument. The dot in its name keeps it off the shell's auto-mounted panel list (`guides/\ndashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with `.`); the\npanel reaches it at runtime as a same-origin `./.logic.js` import, which the frontend server\nresolves straight back to this file.\n\nThe rules:\n\n- **merge once per move**: scanned left-to-right (or the equivalent for the direction moved), a\n  tile that has already merged this move never merges again — `[2,2,2,0]` slides to `[4,2,0,0]`,\n  not `[4,4,0,0]`; `[2,2,2,2]` merges as two separate pairs, `[4,4,0,0]`.\n- **spawn**: after every move that actually changes the board, one new tile lands on a random\n  empty cell — 2 nine times out of ten, 4 the rest.\n- **win**: reaching 2048 offers *Keep going* as well as *New game* — the board keeps playing, and\n  nothing about reaching 2048 a second time re-fires the banner.\n- **game over**: every one of the four directions is checked against the current board; only when\n  none of them would change anything is it actually over, not merely \"no empty cell left\" (a full\n  board that can still merge is not over).\n\n`frontend/modules/game.ts` renders this onto a board of real DOM tiles kept alive across moves —\na tile that slides keeps its element and just gets new `--x`/`--y` custom properties (a CSS\n`transition` on `left`/`top` does the sliding); a tile consumed by a merge is removed once the\nslide finishes and a freshly minted tile appears at the destination with a short \"pop\" animation;\na spawned tile gets a \"scale in\" animation. The board is drawn as CSS percentages off one `SIZE`\nconstant, so it holds together at any panel width, and the same palette is used in light and dark\n(the template's own ADI tokens already cover both — see `[data-theme=\"light\"]` in `frontend/\nindex.html`).\n\nInput: `ArrowLeft/Right/Up/Down` and `a`/`d`/`w`/`s` (case-insensitive, ignored while any text\ninput or textarea elsewhere on the page has focus), plus a touch swipe (24px minimum, whichever\naxis moved further wins ties). Best score is `localStorage[\"adi.game2048.best\"]`, scoped to the\nbrowser, not the backend — there is nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n19 checks against `frontend/modules/.logic.ts` directly — no DOM, no server: every merge shape\n(`mergeLine`), all four directions (`move`), the spawn distribution with an injected `rng`\n(`addRandomTile`, `randomTileValue`), and game-over detection against both a mid-game and a\nfully-deadlocked board (`isGameOver`).\n\nA second, optional check covers what the logic tests structurally can't: whether the win/game-over\noverlay is actually invisible when it should be. `.g2048__overlay` sets `display: flex` (to centre\nits card), and an author stylesheet rule always outranks the UA's own `[hidden] { display: none }`\nat equal specificity — so a missing `.g2048__overlay[hidden]` override renders the overlay (and\nits \"New game\" button) permanently, over the board, regardless of the `hidden` attribute. Neither\n`bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed — the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
-      "elements": [
-        {
-          "kind": "dashboard",
-          "name": "game-2048",
-          "description": "The game itself."
-        }
-      ]
-    },
-    {
-      "slug": "game-mines",
-      "name": "Mines",
-      "category": "games",
-      "description": "A classic Minesweeper, as one dashboard — three standard difficulties, a guaranteed-safe first click, chording, flags, and a best time per difficulty kept in localStorage.",
-      "keywords": [
-        "game",
-        "minesweeper",
-        "mines",
-        "puzzle"
-      ],
-      "version": "1.0.0",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23101010'/><rect x='6' y='6' width='16' height='16' rx='3' fill='%231B1B1B'/><rect x='26' y='6' width='16' height='16' rx='3' fill='%23232323'/><rect x='6' y='26' width='16' height='16' rx='3' fill='%23232323'/><rect x='26' y='26' width='16' height='16' rx='3' fill='%23E25C5C'/><rect x='12.5' y='10' width='3' height='12' rx='1' fill='%234A7FD6'/><path d='M31 10v10' stroke='%23E8532A' stroke-width='2' stroke-linecap='round'/><path d='M31 10 L39 13 L31 16 Z' fill='%23E8532A'/><circle cx='34' cy='34' r='5' fill='%232A2A2A'/><line x1='34' y1='25' x2='34' y2='43' stroke='%232A2A2A' stroke-width='2'/><line x1='25' y1='34' x2='43' y2='34' stroke='%232A2A2A' stroke-width='2'/></svg>",
-      "repo": "https://github.com/adi-family/mp-game-mines.git",
-      "commit": "4bdae6ebe51e1aed695450536f5b4d3fdc46c53f",
-      "branch": "main",
-      "readme": "# Mines\n\nA classic Minesweeper, as one dashboard — three standard difficulties, a guaranteed-safe first\nclick, chording, flags, a timer with a best time per difficulty kept in localStorage, and nothing\non the backend: every rule lives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-mines` | the game itself — frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-mines\n```\n\nIt arrives archived, same as every dashboard — start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-mines/dashboards/game-mines\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nMines' entire rulebook — mine placement, flood fill, chording, win/lose detection — runs\nclient-side; there is nothing for a server to compute or to keep private. The backend half of\nthis dashboard exists only because the dashboard contract (`guides/dashboards.md`) needs one: it\nis the template's own unmodified `backend/index.ts`, answering `/api/health` so the page's status\ndot has something to poll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook —\npure functions over a plain grid of booleans and counts, no DOM, no randomness that isn't passed\nin as an argument. The dot in its name keeps it off the shell's auto-mounted panel list\n(`guides/dashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with\n`.`); the panel reaches it at runtime as a same-origin `./.logic.js` import, which the frontend\nserver resolves straight back to this file.\n\nThe rules:\n\n- **first click is always safe**: mines aren't placed until the very first reveal, seeded off\n  that click — the clicked cell and its whole eight-neighbour ring are excluded from mine\n  placement, so the opening move always clears real space instead of risking a 1x1 island.\n- **flood fill**: revealing a cell with zero mine-neighbours cascades outward through every\n  connected zero cell, stopping at (but still revealing) the first ring of numbered cells around\n  each pocket. A mine is never pushed onto the flood — only an explicit reveal of its own cell can\n  uncover one.\n- **chording**: clicking an already-revealed number whose flagged-neighbour count matches its own\n  value reveals every other neighbour at once — the standard \"I trust my flags\" shortcut. A\n  mismatched count is a no-op; a wrongly-flagged neighbour that turns out to be a mine still loses,\n  exactly as an ordinary click on it would.\n- **win**: every safe cell revealed, independent of whether every mine got flagged. **Lose**:\n  any mine revealed — the board then reveals every mine and marks any wrongly-placed flag.\n\nThree difficulties, same as the original: Beginner (9×9, 10 mines), Intermediate (16×16, 40\nmines), Expert (30×16, 99 mines) — escalating both board size and mine density for a real\ndifficulty curve.\n\n`frontend/modules/game.ts` renders this onto a DOM grid sized off one `--cell-size` CSS variable,\nrecomputed on resize so Expert's 30 columns fit (and scroll, inside `.mines__viewport`) on a\n375px phone exactly as they do on a desktop. The same flat palette (the template's own ADI tokens)\ncovers light and dark.\n\nInput: left-click/tap a hidden cell to reveal it, a revealed number to chord it; right-click or a\n~450ms long-press (cancelled by a 10px finger move, so a scroll never flags) to flag a hidden\ncell. Arrow keys move a visible keyboard cursor, Space/Enter reveals or chords it, `F` flags it.\nPause blurs the board and stops the clock without resetting it. Best time is\n`localStorage[\"adi.gamemines.best.<difficulty>\"]`, scoped to the browser, not the backend — there\nis nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/mines-logic.test.ts\n```\n\n14 checks against `frontend/modules/.logic.ts` directly — no DOM, no server: the safe-first-click\nguarantee (`placeMines`, `reveal`), flood fill cascading and stopping at flags\n(`reveal`/`floodReveal`), chording on a matched, mismatched, and wrongly-flagged neighbour set\n(`chord`), and win/lose detection either cell-by-cell or in one cascading click.\n\nA second, optional check covers what the logic tests structurally can't: whether the win/lose\noverlay is actually invisible when it should be. `.mines__overlay` sets `display: flex` (to centre\nits card), and an author stylesheet rule always outranks the UA's own `[hidden] { display: none }`\nat equal specificity — so a missing `.mines__overlay[hidden]` override renders the overlay (and\nits \"New game\" button) permanently, over the board, regardless of the `hidden` attribute. Neither\n`bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed — the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
-      "elements": [
-        {
-          "kind": "dashboard",
-          "name": "game-mines",
-          "description": "The game itself."
-        }
-      ]
-    },
-    {
-      "slug": "game-blockfall",
-      "name": "Blockfall",
-      "category": "games",
-      "description": "A falling-blocks puzzle, frontend-only, with a 7-bag randomizer, SRS rotation and wall kicks, ghost piece, hold, and DAS/ARR key repeat.",
-      "tagline": "Falling-blocks puzzle game",
-      "features": [
-        "A 10×20 well and the seven standard tetromino shapes, dealt from a 7-bag so no piece stays away for long.",
-        "Rotation with wall kicks, a ghost piece that shows where the piece will land, a hold slot and a next-three preview.",
-        "Soft and hard drop, lock delay, and a level curve that speeds the fall up as you clear lines.",
-        "Keyboard on a desktop; an on-screen button bar and swipes on a phone.",
-        "Your best score is kept in the browser's `localStorage`. There is no server-side state and no account."
-      ],
-      "usage": "Arrow keys move the piece and soft-drop it; holding a key repeats.\n\n- `↑` or `x` — rotate clockwise\n- `z` — rotate counter-clockwise\n- `space` — hard drop\n- `c` — hold\n- `p` — pause\n\nOn a touch screen, or below 640px wide, a button bar appears under the well: tap to rotate, swipe to move or hard-drop.",
-      "requirements": [
-        "Nothing beyond ADI. Every rule runs in the browser; the backend only answers a health check."
-      ],
-      "faq": [
-        {
-          "q": "Does Blockfall work on a phone?",
-          "a": "Yes. On any touch screen, or below 640px wide, it shows a button bar under the well, and a swipe on the well moves or hard-drops the piece."
-        },
-        {
-          "q": "Where is my best score kept?",
-          "a": "In your browser's `localStorage`, under `adi.blockfall.best`. It survives a reload, belongs to that browser, and never reaches a server."
-        }
-      ],
-      "license": "MIT",
-      "released": "2026-11-07",
-      "changelog": [
-        {
-          "version": "1.0.0",
-          "date": "2026-11-07",
-          "notes": [
-            "First release."
-          ]
-        }
-      ],
-      "keywords": [
-        "game",
-        "blockfall",
-        "tetromino",
-        "puzzle"
-      ],
-      "version": "1.0.0",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23101010'/><rect x='12' y='12' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='4' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='12' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='20' y='20' width='7' height='7' rx='2' fill='%23B46FE8'/><rect x='4' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='12' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='20' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/><rect x='28' y='36' width='7' height='7' rx='2' fill='%234a4a4a'/></svg>",
-      "repo": "https://github.com/adi-family/mp-game-blockfall.git",
-      "commit": "69308712236f2da28f7db9cf966dddc79688ab96",
-      "branch": "main",
-      "readme": "# Blockfall\n\nA falling-blocks puzzle, as one dashboard — a 10×20 well, the standard seven tetromino shapes\ndrawn from a 7-bag randomizer, SRS-style rotation with wall kicks, ghost piece, hold, a next-3\npreview, soft/hard drop, DAS/ARR key repeat, lock delay, and a level curve that speeds gravity up\nas you clear lines. Nothing on the backend: every rule lives in the browser, and the best score\nsurvives a reload in `localStorage`.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-blockfall` | the game itself — frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-blockfall\n```\n\nIt arrives archived, same as every dashboard — start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-blockfall/dashboards/game-blockfall\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nBlockfall's entire rulebook — spawning, movement, rotation and wall kicks, collision, locking,\nline clears, scoring and the level curve — runs client-side; there is nothing for a server to\ncompute or to keep private. The backend half of this dashboard exists only because the dashboard\ncontract (`guides/dashboards.md`) needs one: it is the template's own unmodified\n`backend/index.ts`, answering `/api/health` so the page's status dot has something to poll, and\nnothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel — rendering, timing, input and persistence. The whole\nrulebook lives in `frontend/modules/.logic.ts`: pure functions over a plain `Board` (a ROWS×COLS\ngrid of cell types) and a `Piece` (type, rotation state, and the board position of its own\nbounding box), with no DOM and no randomness that isn't passed in as an injectable `rng`. The dot\nin its name keeps it off the shell's auto-mounted panel list (`guides/dashboards.md`'s module\ndiscovery lists every `modules/*.ts` that doesn't start with `.`); the panel reaches it at runtime\nas a same-origin `./.logic.js` import, which the frontend server resolves straight back to this\nfile.\n\nThe rules:\n\n- **7-bag randomizer**: `shuffledBag` returns one Fisher-Yates shuffle of all seven piece types;\n  `PieceQueue` always keeps a full bag ahead of what's been drawn, so a `peek(3)` preview is never\n  waiting on a shuffle that hasn't happened yet, and no piece is ever more than twelve draws away\n  from its last appearance.\n- **SRS rotation with wall kicks**: each piece's four rotation states are the standard SRS offset\n  tables; `tryRotate` tries the \"no kick\" placement first, then walks the matching 5-point kick\n  table (JLSTZ or the I piece's own, wider one) until one offset doesn't collide, or returns\n  `null` if none do. O is rotationally symmetric in every state this file gives it, so it always\n  \"succeeds\" with no kick and no shape change.\n- **ghost piece**: `dropPiece`/`dropDistance` compute where the active piece would land without\n  moving it — the panel draws that as a translucent outline, and recomputes it on every move.\n- **lock delay**: a piece that becomes grounded doesn't lock immediately; `game.ts` starts a\n  500ms timer the moment `isGrounded` turns true, cancels it if the piece moves off the ground\n  again, and only locks when it actually elapses.\n- **line clears, scoring, levels**: `clearLines` drops every full row and compacts the rest down,\n  with fresh empty rows added at the top; `scoreForClear` is the classic 1/2/3/4-line table scaled\n  by level; `levelForLines` advances one level per 10 lines; `gravityIntervalMs` shortens the fall\n  interval each level, clamped so late levels stay playable instead of becoming an instant-drop\n  wall.\n- **hold**: swaps the active piece with the held one (or stashes it, if nothing was held yet),\n  locked to once per piece so hold can't be chained into never losing control of the active piece.\n\nInput: arrow keys to move/soft-drop (with DAS/ARR auto-repeat — an initial delay, then a faster\nsteady repeat, independently tuned for horizontal movement vs. soft drop), `↑`/`x` and `z` to\nrotate clockwise/counter-clockwise, space to hard drop, `c` to hold, `p` to pause — all ignored\nwhile any text input or textarea elsewhere on the page has focus. Touch gets its own button bar\n(repeat-aware left/right/soft-drop, tap for rotate/hold/hard-drop) plus a swipe on the well itself\n(a tap rotates, a swipe moves or hard-drops), shown below 640px width or on any coarse pointer.\nBest score is `localStorage[\"adi.blockfall.best\"]`, scoped to the browser, not the backend — there\nis nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n27 checks against `frontend/modules/.logic.ts` directly — no DOM, no server: collision at every\nboundary, move/ground/drop-distance, unobstructed rotation and every wall-kick path (including a\nfully-blocked rotation returning `null`), O's trivial rotation, locking and line-clear mechanics\n(a tetris, non-contiguous clears, nothing clearing), top-out detection, and the 7-bag (a shuffled\nbag is always a permutation of all seven types, every consecutive run of seven draws is a full\nset, and `peek` doesn't consume).\n\nA second, optional check covers what the logic tests structurally can't: whether the pause/game-\nover overlay is actually invisible when it should be. `.bf__overlay` sets `display: flex` (to\ncentre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity — so a missing `.bf__overlay[hidden]` override\nrenders the overlay (and its \"New game\" button) permanently, over the board, regardless of the\n`hidden` attribute. Neither `bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a\nreal browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed — the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
-      "elements": [
-        {
-          "kind": "dashboard",
-          "name": "game-blockfall",
-          "description": "The game itself."
-        }
-      ]
-    },
-    {
-      "slug": "game-snake",
-      "name": "Snake",
-      "category": "games",
-      "description": "A grid snake with buffered turning, wall/wrap modes, a bonus pickup that times out, and speed that ramps with length.",
-      "keywords": [
-        "game",
-        "snake",
-        "arcade"
-      ],
-      "version": "1.0.0",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='10' y='14' width='9' height='9' rx='2' fill='%234CB77A'/><rect x='19' y='14' width='9' height='9' rx='2' fill='%234CB77A'/><rect x='28' y='14' width='9' height='9' rx='2' fill='%235FD191'/><rect x='10' y='23' width='9' height='9' rx='2' fill='%234CB77A'/><circle cx='33' cy='33' r='4' fill='%23E8532A'/></svg>",
-      "repo": "https://github.com/adi-family/mp-game-snake.git",
-      "commit": "b4bd2350d6a651f8b6b1f09cac083622a465d7eb",
-      "branch": "main",
-      "readme": "# Snake\n\nA grid snake, as one dashboard — buffered turning so a fast corner never gets dropped or flips the\nsnake into itself, speed that ramps with length, an occasional bonus pickup that times out, a\nWall/Wrap mode toggle, pause, and a best score kept per mode. Nothing on the backend: every rule\nlives in the browser.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-snake` | the game itself — frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-snake\n```\n\nIt arrives archived, same as every dashboard — start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-snake/dashboards/game-snake\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nEvery rule — movement, collision, growth, pickups, scoring — runs client-side; there is nothing\nfor a server to compute or to keep private. The backend half of this dashboard exists only\nbecause the dashboard contract (`guides/dashboards.md`) needs one: it is the template's own\nunmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something to\npoll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/game.ts` is the panel; `frontend/modules/.logic.ts` is the whole rulebook — pure\nfunctions over a plain grid, no DOM, no randomness that isn't passed in as an argument. The dot in\nits name keeps it off the shell's auto-mounted panel list (`guides/dashboards.md`'s module\ndiscovery lists every `modules/*.ts` that doesn't start with `.`); the panel reaches it at runtime\nas a same-origin `./.logic.js` import, which the frontend server resolves straight back to this\nfile.\n\nThe rules:\n\n- **movement**: a 20×20 grid. Each tick advances the head one cell in the current heading and\n  drops the tail — unless the move eats something, in which case the tail stays and the snake is\n  one cell longer.\n- **input buffering**: up to two turns may queue ahead of the one being applied. A turn is only\n  ever checked against the *last already-queued* direction (or the current heading, if the queue\n  is empty), so a fast \"down then left\" to round a corner lands both turns in order — and a turn\n  that would reverse into the snake's own neck is rejected at the moment it's queued, never\n  silently applied two ticks later into a death that looks like a dropped input.\n- **collision**: running the head into its own body is fatal. Running it into the cell the tail is\n  about to vacate is **not** — the tail moves away the same tick, unless this move also grows the\n  snake, in which case the tail stays and the same move is lethal.\n- **wall vs wrap**: `wall` mode kills the snake against the board edge; `wrap` mode carries the\n  head to the opposite edge instead. A segmented control at the top switches modes (starting a\n  fresh game), and each mode keeps its own best score.\n- **growth and scoring**: the regular pickup is worth 10 and always respawns somewhere the snake\n  and the bonus (if one is live) aren't. Eating it has a chance of also spawning a bonus pickup\n  worth 50, which disappears on its own after a fixed number of ticks if nobody gets to it.\n- **difficulty curve**: tick speed ramps up with the snake's length (not with score or elapsed\n  time), floored so a very long run stays controllable rather than becoming unplayable.\n- **pause**: Space or P, or the on-screen Pause button — the overlay offers Resume as well as New\n  game, and nothing ticks while it's up.\n\n`frontend/modules/game.ts` renders this onto a board of real DOM elements kept alive across\nticks — every element is keyed by its *index* in the snake array rather than by a stable per-\nsegment id, which is what makes the whole body visibly crawl forward on a CSS `left`/`top`\ntransition with no special-casing: a non-growing move produces `[nextHead, ...snake.slice(0,\n-1)]`, so index *i > 0*'s value after the move is exactly index *i - 1*'s value before it, and\njust re-reading each index's new position off the updated array animates correctly. A growing move\nonly ever adds one element at index 0; nothing is removed mid-run. The bonus pickup draws its own\nremaining-life as a shrinking ring. The board is drawn as CSS percentages off the `COLS`/`ROWS`\nconstants, so it holds together at any panel width, and the same palette is used in light and dark\n(the template's own ADI tokens already cover both — see `[data-theme=\"light\"]` in `frontend/\nindex.html`).\n\nInput: `ArrowLeft/Right/Up/Down` and `a`/`d`/`w`/`s` (case-insensitive, ignored while any text\ninput or textarea elsewhere on the page has focus), a touch swipe (20px minimum, whichever axis\nmoved further wins ties), and Space/P for pause. Best score is\n`localStorage[\"adi.gameSnake.best.<mode>\"]`, one key per mode, scoped to the browser — there is\nnothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/game-logic.test.ts\n```\n\n31 checks against `frontend/modules/.logic.ts` directly — no DOM, no server: movement in all four\ndirections, wall-mode and self collision, the tail-vacate exception (and its growth-cancels-it\ncounterpart), wrap-mode edge wrapping, growth and scoring on both the regular and bonus pickup,\nfood/bonus never spawning on an occupied cell, the bonus pickup expiring on its own tick, the\nlength-based speed ramp, and the input queue — duplicate and reversing turns rejected at enqueue\ntime, the two-deep cap, and FIFO order on dequeue.\n\nA second, optional check covers what the logic tests structurally can't: whether the pause/\ngame-over overlay is actually invisible when it should be. `.snake__overlay` sets `display: flex`\n(to centre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity — so a missing `.snake__overlay[hidden]`\noverride renders the overlay permanently, over the board, regardless of the `hidden` attribute.\nNeither `bun:test`'s DOM nor happy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed — the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
-      "elements": [
-        {
-          "kind": "dashboard",
-          "name": "game-snake",
-          "description": "The game itself."
-        }
-      ]
-    },
-    {
-      "slug": "game-bricks",
-      "name": "Bricks",
-      "category": "games",
-      "description": "A brick-breaker, frontend-only, with paddle-angle bounces, multi-hit bricks, falling power-ups, lives, and frame-rate-independent no-tunnelling physics.",
-      "keywords": [
-        "game",
-        "bricks",
-        "breakout",
-        "arcade"
-      ],
-      "version": "1.0.0",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23161616'/><rect x='3' y='6' width='9' height='5' rx='1' fill='%23F65E3B'/><rect x='13.5' y='6' width='9' height='5' rx='1' fill='%23F2B179'/><rect x='24' y='6' width='9' height='5' rx='1' fill='%236F6C67'/><rect x='34.5' y='6' width='9' height='5' rx='1' fill='%23E8532A'/><rect x='13.5' y='13' width='9' height='5' rx='1' fill='%23F2B179'/><rect x='24' y='13' width='9' height='5' rx='1' fill='%23F65E3B'/><circle cx='24' cy='29' r='3' fill='%23E8532A'/><rect x='15' y='37' width='18' height='4' rx='2' fill='%23ECEAE6'/></svg>",
-      "repo": "https://github.com/adi-family/mp-game-bricks.git",
-      "commit": "f736353c0dcbd81d0e70f18022de6d95ac0ec5f6",
-      "branch": "main",
-      "readme": "# Bricks\n\nA brick-breaker, as one dashboard — a canvas-rendered paddle-and-ball game with hand-designed\nlevels, procedurally generated ones after that, multi-hit bricks, falling power-ups, lives, a\nbest score kept in localStorage, and frame-rate-independent physics with no tunnelling, even at\nhigh ball speed.\n\nThis bundle carries one element:\n\n| kind | name | what it is |\n|---|---|---|\n| dashboard | `game-bricks` | the game itself — frontend only, a one-route backend stub for the dashboard contract |\n\nInstall it:\n\n```sh\nadi-mono marketplace install <marketplace>/game-bricks\n```\n\nIt arrives archived, same as every dashboard — start it from the Dashboards page, or:\n\n```sh\nadi-mono marketplace start <marketplace>/game-bricks/dashboards/game-bricks\n```\n\nThen open it by its hostname. No secret, no project, nothing else to configure.\n\n## Why no backend logic\n\nThe whole rulebook — physics, collision, scoring, level progression — runs client-side; there is\nnothing for a server to compute or to keep private. The backend half of this dashboard exists\nonly because the dashboard contract (`guides/dashboards.md`) needs one: it is the template's own\nunmodified `backend/index.ts`, answering `/api/health` so the page's status dot has something to\npoll, and nothing more. No route file was added.\n\n## How it's built\n\n`frontend/modules/.logic.ts` is the whole rulebook — pure functions over a plain coordinate\nsystem (a fixed `WIDTH x HEIGHT` virtual board), no DOM, no canvas, no randomness that isn't\npassed in as an argument. The dot in its name keeps it off the shell's auto-mounted panel list\n(`guides/dashboards.md`'s module discovery lists every `modules/*.ts` that doesn't start with\n`.`); `frontend/modules/game.ts` (the actual panel) reaches it at runtime as a same-origin\n`./.logic.js` import, which the frontend server resolves straight back to this file.\n\nThe rules:\n\n- **Paddle bounce angle depends on hit position.** Dead centre sends the ball straight up; the\n  further toward an edge it lands, the more the ball is deflected toward that side, up to\n  `MAX_BOUNCE_ANGLE` (62°) — speed is always preserved, so this redirects, never accelerates.\n- **Collision is circle-vs-rectangle**, resolved by reflecting whichever axis (x or y) the ball\n  penetrates *least* — the standard way to handle a corner hit without a special case for it.\n- **No tunnelling, at any speed, on any frame.** Each ball's movement for a frame is split into\n  enough substeps that no single substep can move it further than `MAX_SUBSTEP_DISTANCE` (90% of\n  the smallest of the ball's radius, a brick's height, and the paddle's height) — so a ball fast\n  enough to cross an entire brick in one naive frame-sized step is still caught mid-flight. This\n  is frame-rate independent: a dropped frame (a big `dt`) just gets more substeps, not a skipped\n  check.\n- **Multi-hit bricks** take more than one hit to destroy, graded darker-to-brighter by remaining\n  hit points so the damage is visible.\n- **Levels**: the first three are hand-designed (`DESIGNED_LEVELS`); every level after that is\n  procedurally generated, strictly harder as the level number grows — more rows (capped at 8),\n  higher average hit points (capped at 4), and a higher fill density — via an injected `rng` so a\n  given level is always reproducible in a test. A roll that would leave a layout entirely empty\n  is forced to carry at least one brick, so every generated level is completable. Ball speed also\n  increases per level (capped), the other half of the difficulty curve.\n- **Power-ups** fall from a fraction of destroyed bricks (18%) and are caught by touching the\n  paddle: **wide** (bigger paddle, 10s), **slow** (ball speed ×0.6, 8s), **multiball** (splits the\n  current ball into extras, angled apart, capped at 6 balls total so it can't run away).\n- **Lives**: starts at 3; losing every ball in play costs one and respawns a fresh ball, until\n  lives reach 0 (game over). Clearing every brick on the board advances to the next level,\n  carrying score and remaining lives forward.\n\n`frontend/modules/game.ts` renders this onto a `<canvas>`, scaled to the panel's actual width\n(the simulation itself always runs in the same fixed virtual board, so physics never depends on\nhow big the panel is drawn). Input: arrow keys / `a`/`d` to steer, mouse drag or touch to steer\ndirectly to a position, `space` to pause. The animation loop uses real elapsed time each frame\n(clamped against a multi-second gap, e.g. a backgrounded tab) and lets `stepGame`'s own\nsubstepping absorb ordinary frame-rate variance — so play speed is the same at 30fps or 144fps.\nBest score is `localStorage[\"adi.gamebricks.best\"]`, scoped to the browser, not the backend —\nthere is nothing server-side to lose it with.\n\n## Checking it works\n\n```sh\nbun test test/collision.test.ts test/levels.test.ts test/game-step.test.ts\n```\n\n37 checks with no DOM, no server: paddle bounce angle and speed conservation, wall/brick\nreflection, the anti-tunnelling substep bound under a dropped-frame-sized `dt`, hand-designed\nlevels coming back brick-for-brick, procedural-level determinism and difficulty monotonicity, and\nwhole-frame scenarios through `stepGame` — brick destruction and scoring, multi-hit survival,\nlevel-clear, lives lost and game over, and every power-up's effect.\n\nA second, optional check covers what the logic tests structurally can't: whether the\npaused/game-over overlay is actually invisible when it should be. `.gbricks__overlay` sets\n`display: flex` (to centre its card), and an author stylesheet rule always outranks the UA's own\n`[hidden] { display: none }` at equal specificity — so a missing `.gbricks__overlay[hidden]`\noverride renders the overlay (and its buttons) permanently, over the board, regardless of the\n`hidden` attribute — this exact bug shipped in game-2048 v1.0.0. Neither `bun:test`'s DOM nor\nhappy-dom compute CSS cascade, so this needs a real browser:\n\n```sh\nbun add -d playwright && bunx playwright install chromium   # one-time, not needed to play the game\nbun test test/overlay-visibility.test.ts\n```\n\nIt skips (with a warning, not a failure) if Playwright isn't installed — the dashboard itself has\nno dependency on it.\n\n## Licence\n\nMIT.\n",
-      "elements": [
-        {
-          "kind": "dashboard",
-          "name": "game-bricks",
-          "description": "The game itself."
-        }
-      ]
-    },
-    {
       "slug": "n8n",
       "name": "n8n",
       "category": "automation",
       "categories": [
         "developer"
       ],
-      "description": "Self-hosted n8n (workflow automation) as its own project and hive service, headless-provisioned, with its official instance-level MCP server on. No Node binary or node_modules shipped — bin/install.sh sets it up for real on the machine it lands on. n8n is not ADI's own software: you run it for yourself (or your own organisation) under n8n's own Sustainable Use License (https://docs.n8n.io/sustainable-use-license/), fair-code and free for internal use, not for reselling or hosting it as a service to others.",
-      "summary": "Self-hosted n8n, provisioned headlessly, MCP server on.",
+      "tagline": "Self-hosted workflow automation with MCP",
+      "description": "Self-hosted n8n workflow automation in its own ADI project and Hive service — headless-provisioned with its official instance-level MCP server switched on.",
+      "summary": "Self-hosted n8n, headless-provisioned in its own project with its MCP server on.",
       "keywords": [
-        "n8n",
         "automation",
+        "n8n",
         "workflow",
-        "mcp"
+        "mcp",
+        "self-hosted"
       ],
-      "version": "1.1.1",
+      "version": "1.1.2",
+      "released": "2026-12-13",
+      "license": "Sustainable Use License",
       "repo": "https://github.com/adi-family/mp-n8n.git",
-      "commit": "849f69350bc041768016d5edd86600dee3b7dc24",
+      "commit": "246495a062cd6dc543aa018a2a19408a5f694143",
       "branch": "main",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23171717'/><circle cx='14' cy='24' r='5' fill='%23FF6D5A'/><circle cx='34' cy='14' r='5' fill='%23FF6D5A'/><circle cx='34' cy='34' r='5' fill='%23FF6D5A'/><path d='M18 23 30 15M18 25 30 33' stroke='%23FF6D5A' stroke-width='3' stroke-linecap='round'/></svg>",
-      "readme": "# n8n\n\nA marketplace bundle for self-hosted [n8n](https://n8n.io) (workflow automation): its own project,\none hive service (`web`), pinned to n8n 2.47.7, with n8n's official instance-level MCP server\nswitched on. See `LICENSE_NOTICE.md` for n8n's own licence.\n\n**Guides:** [n8n → ADI → n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) — have an n8n workflow hand data to an ADI agent and pick the result back up in the same run.\n\n**This bundle installs into its own project; a project is required.** n8n's data\n(`N8N_USER_FOLDER`), its Node runtime and `node_modules`, and its own copies of `bin/start.sh` /\n`bin/provision.sh` all live under that project's directory (`bin/install.sh`'s first act is\ncopying them there), so there is no shape of this bundle that runs with nothing to file it under.\n`project/config.toml` says so (`require_project = true`): installing just `services/web` on its\nown with no `--project`/`--new-project` named is refused, and so is `marketplace update` on a\ncopy that somehow has no project. Installing the whole bundle plain still works — the scaffold\nbelow lands in the same call and answers the question — and so does naming an existing project or\na new one.\n\n## Layout\n\n```\nproject/config.toml   — the project scaffold: a dedicated project named \"n8n\"\nservices/web.yaml      — the hive service: proxy host n8n.adi, runs bin/start.sh\napp/package.json       — pins the n8n version (2.47.7 at time of writing)\napp/package-lock.json  — the exact dependency tree that version resolved to\nbin/install.sh         — one-time setup: Node + npm install (run by hand, see below)\nbin/start.sh           — what the hive service actually runs (copied into place by install.sh)\nbin/provision.sh       — headless first-run: owner account, API key, MCP token (copied by install.sh)\n```\n\nNo Node binary and no `node_modules/` are shipped — `bin/install.sh` installs them for real, on\nthe machine this lands on, the first time it runs there.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n\nadi-mono marketplace apps                 # confirms it: \"installed in project n8n\"\n```\n\nWith no `--project`/`--new-project`, this bundle's own `project/config.toml` scaffold creates a\ndedicated project named `n8n` and files the service under it — the same shape\n`~/.adi/mono/projects/n8n/` would have if you had built it by hand. (`--new-project \"Some other\nname\"` works too, same as any bundle; see [[Marketplace]].) Installing just `services/web` on its\nown, with neither flag named, is refused rather than landing with nowhere to run — install the\nwhole bundle plain (as above), or name a destination for the one element: `adi-mono marketplace\ninstall <source>/n8n/services/web --project n8n`.\n\nInstalling never runs anything — the service lands parked. The next two sections are what turn it\ninto a running n8n.\n\n## Why an explicit install script\n\nNothing about installing a bundle runs code (see `[[Marketplace]]`), and that is exactly why n8n's\nown `npm install` — real network access, ~3 GB of native dependencies, a Node version n8n insists\non — cannot be something `marketplace install` does for you. `bin/install.sh` is the explicit,\nreadable, re-runnable act that does it instead, once, by hand (or by an agent you trust to run it):\n\n```sh\nBUNDLE=~/.adi/mono/marketplace/bundles/<source>/n8n/_global   # find it with the one-liner below\nbash \"$BUNDLE/bin/install.sh\" ~/.adi/mono/projects/n8n\n```\n\nIf you installed into a project of your own (`--new-project`/`--project`), the clone sits under\nthat project's id instead of `_global` — `find ~/.adi/mono/marketplace/bundles -maxdepth 4 -type d\n-name n8n` finds it either way.\n\nWhat it does:\n\n1. Copies `app/package.json`, `app/package-lock.json`, `bin/start.sh` and `bin/provision.sh` into\n   the project directory you gave it — see \"Why two scripts and a copy step\" below for why this\n   copy has to happen at all.\n2. Looks for a Node ≥24 already on `PATH`. n8n 2.47.x hard-refuses to start on anything older,\n   and nothing assumes your machine's system Node already clears that bar (this box's didn't:\n   v22). If what's on `PATH` doesn't qualify, it downloads the official Node 24 build for your\n   OS/arch from nodejs.org straight into the project (`app/runtime/`), verified against nodejs.org's\n   own published sha256 before it's trusted. **Linux and macOS only** — see \"On Windows\" below.\n3. `npm install`s the pinned n8n with whichever Node it found, including the\n   `npm install-scripts approve --all` dance n8n's native dependencies (`isolated-vm`, `sqlite3`,\n   …) need under npm 10's install-script allowlist (see `app/package.json`'s own `allowScripts`).\n\nSafe to re-run — every step is idempotent. That is also how an upgrade works: `marketplace update`\nmoves the bundle's own pin (and so `app/package.json`'s pinned version), then re-running\n`bin/install.sh` against the same project directory picks it up.\n\n### Why two scripts and a copy step\n\nA hive service's `runner.script.run` runs with its working directory set to the hive.yaml it was\ndeclared in — here, the project's own root — and nothing about *where this bundle's own clone\nlives* travels with it into that live hive.yaml. `services/web.yaml` can only ever run something\nthat already exists at a path relative to the project, which is exactly why `bin/install.sh`'s\nfirst act is copying `bin/start.sh` (and `bin/provision.sh`) into the project directory, right\nbeside the `app/` it is about to build there. By the time the service first starts, the copy is\nwhat it finds — not this clone's own copy, which the service running on your machine never reads\nagain. (A re-run of `bin/install.sh` after an update refreshes the copy; don't hand-edit it.)\n\n### On Windows\n\n`bin/install.sh` and `bin/start.sh` are POSIX shell, and won't run under `cmd`/PowerShell as\nwritten. Run this bundle under WSL (where the Linux steps above apply unchanged), or set n8n up\nby hand following [n8n's own Windows docs](https://docs.n8n.io/hosting/installation/npm/) and\npoint `services/web.yaml`'s `runner.script.run` at a `.ps1`/`.cmd` script of your own that does the\nsame thing `bin/start.sh` does (read the three secrets, export the env block, run n8n).\n\n## First run\n\nn8n's owner account, its Public API key, and its MCP bearer token all need to exist before\nanything useful happens — none of them come from clicking around a fresh install, because this\nbundle provisions them headlessly instead:\n\n```sh\n# 1. Before the service ever starts — n8n reads the hash at boot, it does not hash a password itself:\nadi-mono secrets set N8N_OWNER_EMAIL you@example.com --project n8n\nadi-mono secrets set N8N_OWNER_PASSWORD 'a real password' --project n8n\nbash ~/.adi/mono/projects/n8n/bin/provision.sh        # computes + sets N8N_OWNER_PASSWORD_HASH\n\n# 2. Now start it:\nadi-mono marketplace start <source>/n8n/services/web\n\n# 3. Once it's answering, mint the Public API key and the MCP bearer token:\nbash ~/.adi/mono/projects/n8n/bin/provision.sh\n```\n\nEach secret is skipped once it's already set, so running `bin/provision.sh` twice (steps 1 and 3\nabove) is exactly the point, not a mistake. `N8N_PUBLIC_API_KEY` is for n8n's own REST API; `N8N_MCP_ACCESS_TOKEN`\nis the bearer token the `n8n-toolbox` package's `mcp` element needs (`Authorization: Bearer\n<token>` — see that package's own README for why the secret's *value* has to carry the `Bearer `\nprefix itself).\n\n**The MCP token can't be read back later, only rotated.** n8n shows it in full exactly once — the\ncall that creates it — the same way the UI's own \"Generate token\" button works. If it's lost,\nthere's no recovery but a fresh one: `POST /rest/mcp/api-key/rotate` on an owner session, or\n**Settings → Instance-level MCP → Connect → API key tab → Generate new token** in the n8n UI\nitself, then `adi-mono secrets set N8N_MCP_ACCESS_TOKEN <new token> --project n8n`.\n\nOnly workflows explicitly marked \"Available in MCP\" are exposed to it — toggle per-workflow from\nits `...` menu → Settings, or in bulk from **Settings → Instance-level MCP → Workflows enabled**.\n\n## Verifying\n\n```sh\ncurl http://n8n.adi/healthz                                                   # once `.adi` resolves\ncurl -H \"X-N8N-API-KEY: $(adi-mono secrets read N8N_PUBLIC_API_KEY --project n8n)\" \\\n  http://n8n.adi/api/v1/workflows\n```\n\n`.adi` may not resolve from the machine you're typing on (e.g. a dev box with no local DNS for\nit) — in that case, a `Host` header against the front door's own bind address does the same job;\n`bin/provision.sh`'s own header comment shows the `N8N_BASE_URL`/`N8N_HOST_HEADER` override for\nexactly this.\n\n## Upgrading\n\n1. Bump `app/package.json`'s pinned n8n version in this bundle, publish it, `marketplace update`.\n2. Re-run `bin/install.sh` against the project directory — it `npm install`s the new pin and\n   refreshes the `bin/start.sh`/`bin/provision.sh` copies.\n3. Check whether the new version's `engines.node` floor moved; if so, raise `NODE_FETCH_VERSION`\n   in `bin/install.sh` to a newer Node 24.x (or later) build.\n4. Restart the service (`marketplace start` again, or the panel's restart) so the supervisor\n   re-execs `bin/start.sh`.\n\nBack up `app/data/` (n8n's `N8N_USER_FOLDER` — the SQLite database, encryption key, binary data)\nbefore any upgrade; it's the one thing here that isn't reproducible by re-running this bundle.\n",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-n8n/246495a062cd6dc543aa018a2a19408a5f694143/assets/icon.svg",
+      "features": [
+        "Runs n8n 2.47.7 locally under Hive on `https://n8n.adi` with automatic restart and local TLS.",
+        "Switches on n8n’s official instance-level MCP server (`/mcp-server/http`) so ADI agents can discover and run workflows.",
+        "Isolates all workflow data (`N8N_USER_FOLDER`), secrets, and Node 24 runtime inside a dedicated ADI project.",
+        "Provisions the owner account, Public REST API key, and MCP bearer token headlessly via `bin/provision.sh` — no click-through setup.",
+        "Ships zero binaries or `node_modules` in git: `bin/install.sh` verifies Node 24 by sha256 and installs the pinned package lock."
+      ],
+      "usage": "1. Install the bundle (creates the dedicated `n8n` project and parks `services/web`):\n\n```sh\nadi-mono marketplace install adi/n8n\n```\n\n2. Run the explicit setup script to install Node 24 and pinned n8n 2.47.7 into the project:\n\n```sh\nbash ~/.adi/mono/marketplace/bundles/adi/n8n/_global/bin/install.sh ~/.adi/mono/projects/n8n\n```\n\n3. Set your owner credentials, run `provision.sh`, start the service, and run `provision.sh` once more to mint `N8N_PUBLIC_API_KEY` and `N8N_MCP_ACCESS_TOKEN`:\n\n```sh\nadi-mono secrets set N8N_OWNER_EMAIL you@example.com --project n8n\nadi-mono secrets set N8N_OWNER_PASSWORD 'a-strong-password' --project n8n\nbash ~/.adi/mono/projects/n8n/bin/provision.sh\nadi-mono marketplace start adi/n8n/services/web\nbash ~/.adi/mono/projects/n8n/bin/provision.sh\n```",
+      "requirements": [
+        "macOS or Linux (or WSL on Windows — the setup and start scripts are POSIX shell).",
+        "~3 GB of free disk space for n8n’s npm dependencies and optional project-local Node 24 runtime.",
+        "Must be installed into a project (`require_project = true`); installing the whole bundle creates the `n8n` project automatically."
+      ],
+      "faq": [
+        {
+          "q": "Why does n8n have a separate `bin/install.sh` step?",
+          "a": "Installing a marketplace bundle never executes code or downloads npm packages automatically. Running `bin/install.sh` is an explicit, readable, idempotent step that installs Node 24 (verified by sha256) and n8n 2.47.7 into your project."
+        },
+        {
+          "q": "What licence does n8n use?",
+          "a": "n8n is not ADI’s software — it is published under n8n’s Sustainable Use License (fair-code), which is free for personal and internal business use, but not for reselling or hosting n8n as a service to third parties."
+        },
+        {
+          "q": "How do I let an ADI agent run my n8n workflows?",
+          "a": "Install the companion `n8n-toolbox` bundle (into the same project to reuse `N8N_MCP_ACCESS_TOKEN`), then toggle \"Available in MCP\" on the workflows you want to expose in n8n."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.1.2",
+          "date": "2026-12-13",
+          "notes": [
+            "Added HTTPS Store icon, raster gallery previews, and full Store listing metadata.",
+            "Replaced internal wiki-link syntax in README with standard documentation links."
+          ]
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-11-16",
+          "notes": [
+            "Required a dedicated project (`require_project = true`) so n8n data, Node runtime, and scripts always stay scoped.",
+            "Added link to the n8n → ADI → n8n integration guide."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-11-16",
+          "notes": [
+            "Initial release pinning n8n 2.47.7 with headless provisioning and instance-level MCP enabled."
+          ]
+        }
+      ],
+      "gallery": [
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n/246495a062cd6dc543aa018a2a19408a5f694143/assets/gallery-1-workflow-canvas.png",
+          "kind": "image",
+          "alt": "Self-hosted n8n workflow canvas running on n8n.adi with an ADI Agent Run node and MCP output",
+          "caption": "Self-hosted n8n 2.47.7 running locally at n8n.adi — build workflows that call ADI agents and return structured MCP results."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n/246495a062cd6dc543aa018a2a19408a5f694143/assets/gallery-2-mcp-server.png",
+          "kind": "image",
+          "alt": "n8n Instance-level MCP Server settings panel showing enabled workflows and Streamable HTTP endpoint",
+          "caption": "Instance-level MCP switched on out of the box — choose exactly which workflows are exposed to ADI agents."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n/246495a062cd6dc543aa018a2a19408a5f694143/assets/gallery-3-headless-setup.png",
+          "kind": "image",
+          "alt": "Terminal showing explicit headless n8n install and provisioning commands with project isolation",
+          "caption": "Explicit, repeatable headless setup — zero binaries in git, project-scoped data, and automatic Hive supervision."
+        }
+      ],
+      "readme": "# n8n\n\nA marketplace bundle for self-hosted [n8n](https://n8n.io) (workflow automation): its own project,\none hive service (`web`), pinned to n8n 2.47.7, with n8n's official instance-level MCP server\nswitched on. See `LICENSE_NOTICE.md` for n8n's own licence.\n\n**Guides:** [n8n → ADI → n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) — have an n8n workflow hand data to an ADI agent and pick the result back up in the same run.\n\n**This bundle installs into its own project; a project is required.** n8n's data\n(`N8N_USER_FOLDER`), its Node runtime and `node_modules`, and its own copies of `bin/start.sh` /\n`bin/provision.sh` all live under that project's directory (`bin/install.sh`'s first act is\ncopying them there), so there is no shape of this bundle that runs with nothing to file it under.\n`project/config.toml` says so (`require_project = true`): installing just `services/web` on its\nown with no `--project`/`--new-project` named is refused, and so is `marketplace update` on a\ncopy that somehow has no project. Installing the whole bundle plain still works — the scaffold\nbelow lands in the same call and answers the question — and so does naming an existing project or\na new one.\n\n## Layout\n\n```\nproject/config.toml   — the project scaffold: a dedicated project named \"n8n\"\nservices/web.yaml      — the hive service: proxy host n8n.adi, runs bin/start.sh\napp/package.json       — pins the n8n version (2.47.7 at time of writing)\napp/package-lock.json  — the exact dependency tree that version resolved to\nbin/install.sh         — one-time setup: Node + npm install (run by hand, see below)\nbin/start.sh           — what the hive service actually runs (copied into place by install.sh)\nbin/provision.sh       — headless first-run: owner account, API key, MCP token (copied by install.sh)\n```\n\nNo Node binary and no `node_modules/` are shipped — `bin/install.sh` installs them for real, on\nthe machine this lands on, the first time it runs there.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n\nadi-mono marketplace apps                 # confirms it: \"installed in project n8n\"\n```\n\nWith no `--project`/`--new-project`, this bundle's own `project/config.toml` scaffold creates a\ndedicated project named `n8n` and files the service under it — the same shape\n`~/.adi/mono/projects/n8n/` would have if you had built it by hand. (`--new-project \"Some other\nname\"` works too, same as any bundle; see [Marketplace](https://docs.withadi.dev/marketplace/).) Installing just `services/web` on its\nown, with neither flag named, is refused rather than landing with nowhere to run — install the\nwhole bundle plain (as above), or name a destination for the one element: `adi-mono marketplace\ninstall <source>/n8n/services/web --project n8n`.\n\nInstalling never runs anything — the service lands parked. The next two sections are what turn it\ninto a running n8n.\n\n## Why an explicit install script\n\nNothing about installing a bundle runs code (see [Marketplace](https://docs.withadi.dev/marketplace/)), and that is exactly why n8n's\nown `npm install` — real network access, ~3 GB of native dependencies, a Node version n8n insists\non — cannot be something `marketplace install` does for you. `bin/install.sh` is the explicit,\nreadable, re-runnable act that does it instead, once, by hand (or by an agent you trust to run it):\n\n```sh\nBUNDLE=~/.adi/mono/marketplace/bundles/<source>/n8n/_global   # find it with the one-liner below\nbash \"$BUNDLE/bin/install.sh\" ~/.adi/mono/projects/n8n\n```\n\nIf you installed into a project of your own (`--new-project`/`--project`), the clone sits under\nthat project's id instead of `_global` — `find ~/.adi/mono/marketplace/bundles -maxdepth 4 -type d\n-name n8n` finds it either way.\n\nWhat it does:\n\n1. Copies `app/package.json`, `app/package-lock.json`, `bin/start.sh` and `bin/provision.sh` into\n   the project directory you gave it — see \"Why two scripts and a copy step\" below for why this\n   copy has to happen at all.\n2. Looks for a Node ≥24 already on `PATH`. n8n 2.47.x hard-refuses to start on anything older,\n   and nothing assumes your machine's system Node already clears that bar (this box's didn't:\n   v22). If what's on `PATH` doesn't qualify, it downloads the official Node 24 build for your\n   OS/arch from nodejs.org straight into the project (`app/runtime/`), verified against nodejs.org's\n   own published sha256 before it's trusted. **Linux and macOS only** — see \"On Windows\" below.\n3. `npm install`s the pinned n8n with whichever Node it found, including the\n   `npm install-scripts approve --all` dance n8n's native dependencies (`isolated-vm`, `sqlite3`,\n   …) need under npm 10's install-script allowlist (see `app/package.json`'s own `allowScripts`).\n\nSafe to re-run — every step is idempotent. That is also how an upgrade works: `marketplace update`\nmoves the bundle's own pin (and so `app/package.json`'s pinned version), then re-running\n`bin/install.sh` against the same project directory picks it up.\n\n### Why two scripts and a copy step\n\nA hive service's `runner.script.run` runs with its working directory set to the hive.yaml it was\ndeclared in — here, the project's own root — and nothing about *where this bundle's own clone\nlives* travels with it into that live hive.yaml. `services/web.yaml` can only ever run something\nthat already exists at a path relative to the project, which is exactly why `bin/install.sh`'s\nfirst act is copying `bin/start.sh` (and `bin/provision.sh`) into the project directory, right\nbeside the `app/` it is about to build there. By the time the service first starts, the copy is\nwhat it finds — not this clone's own copy, which the service running on your machine never reads\nagain. (A re-run of `bin/install.sh` after an update refreshes the copy; don't hand-edit it.)\n\n### On Windows\n\n`bin/install.sh` and `bin/start.sh` are POSIX shell, and won't run under `cmd`/PowerShell as\nwritten. Run this bundle under WSL (where the Linux steps above apply unchanged), or set n8n up\nby hand following [n8n's own Windows docs](https://docs.n8n.io/hosting/installation/npm/) and\npoint `services/web.yaml`'s `runner.script.run` at a `.ps1`/`.cmd` script of your own that does the\nsame thing `bin/start.sh` does (read the three secrets, export the env block, run n8n).\n\n## First run\n\nn8n's owner account, its Public API key, and its MCP bearer token all need to exist before\nanything useful happens — none of them come from clicking around a fresh install, because this\nbundle provisions them headlessly instead:\n\n```sh\n# 1. Before the service ever starts — n8n reads the hash at boot, it does not hash a password itself:\nadi-mono secrets set N8N_OWNER_EMAIL you@example.com --project n8n\nadi-mono secrets set N8N_OWNER_PASSWORD 'a real password' --project n8n\nbash ~/.adi/mono/projects/n8n/bin/provision.sh        # computes + sets N8N_OWNER_PASSWORD_HASH\n\n# 2. Now start it:\nadi-mono marketplace start <source>/n8n/services/web\n\n# 3. Once it's answering, mint the Public API key and the MCP bearer token:\nbash ~/.adi/mono/projects/n8n/bin/provision.sh\n```\n\nEach secret is skipped once it's already set, so running `bin/provision.sh` twice (steps 1 and 3\nabove) is exactly the point, not a mistake. `N8N_PUBLIC_API_KEY` is for n8n's own REST API; `N8N_MCP_ACCESS_TOKEN`\nis the bearer token the `n8n-toolbox` package's `mcp` element needs (`Authorization: Bearer\n<token>` — see that package's own README for why the secret's *value* has to carry the `Bearer `\nprefix itself).\n\n**The MCP token can't be read back later, only rotated.** n8n shows it in full exactly once — the\ncall that creates it — the same way the UI's own \"Generate token\" button works. If it's lost,\nthere's no recovery but a fresh one: `POST /rest/mcp/api-key/rotate` on an owner session, or\n**Settings → Instance-level MCP → Connect → API key tab → Generate new token** in the n8n UI\nitself, then `adi-mono secrets set N8N_MCP_ACCESS_TOKEN <new token> --project n8n`.\n\nOnly workflows explicitly marked \"Available in MCP\" are exposed to it — toggle per-workflow from\nits `...` menu → Settings, or in bulk from **Settings → Instance-level MCP → Workflows enabled**.\n\n## Verifying\n\n```sh\ncurl http://n8n.adi/healthz                                                   # once `.adi` resolves\ncurl -H \"X-N8N-API-KEY: $(adi-mono secrets read N8N_PUBLIC_API_KEY --project n8n)\" \\\n  http://n8n.adi/api/v1/workflows\n```\n\n`.adi` may not resolve from the machine you're typing on (e.g. a dev box with no local DNS for\nit) — in that case, a `Host` header against the front door's own bind address does the same job;\n`bin/provision.sh`'s own header comment shows the `N8N_BASE_URL`/`N8N_HOST_HEADER` override for\nexactly this.\n\n## Upgrading\n\n1. Bump `app/package.json`'s pinned n8n version in this bundle, publish it, `marketplace update`.\n2. Re-run `bin/install.sh` against the project directory — it `npm install`s the new pin and\n   refreshes the `bin/start.sh`/`bin/provision.sh` copies.\n3. Check whether the new version's `engines.node` floor moved; if so, raise `NODE_FETCH_VERSION`\n   in `bin/install.sh` to a newer Node 24.x (or later) build.\n4. Restart the service (`marketplace start` again, or the panel's restart) so the supervisor\n   re-execs `bin/start.sh`.\n\nBack up `app/data/` (n8n's `N8N_USER_FOLDER` — the SQLite database, encryption key, binary data)\nbefore any upgrade; it's the one thing here that isn't reproducible by re-running this bundle.\n",
       "elements": [
         {
           "kind": "project",
           "name": "n8n",
-          "description": "The dedicated project this bundle's service files under."
+          "description": "Dedicated ADI project holding n8n’s data (`N8N_USER_FOLDER`), Node 24 runtime, and provisioned secrets."
         },
         {
           "kind": "service",
           "name": "web",
-          "description": "n8n itself, pinned to 2.47.7, at n8n.adi — parked until bin/install.sh has run and you start it."
+          "description": "Hive-supervised n8n 2.47.7 service served at `n8n.adi` with instance-level MCP enabled."
         }
       ]
     },
@@ -199,30 +119,106 @@
         "ai",
         "developer"
       ],
-      "description": "Gives an ADI agent a door onto your n8n workflows over n8n's official instance-level MCP server — works with the n8n package above, or any other n8n ≥2.20.0. Needs an ADI build with native MCP support (open-source ≥1.41.0, Enterprise ≥2026.23.0), a raw MCP access token minted from n8n's own Settings → Instance-level MCP → Connect → API key tab (never the word \"Bearer\" — that's glued on for you), and an LLM backend and Claude login attached to the agent after install, since a portable bundle can't assume either already exists on the machine it lands on.",
-      "summary": "An ADI agent that runs your n8n workflows, over n8n's own MCP server.",
+      "tagline": "MCP server and operator agent for n8n",
+      "description": "Connect ADI agents to your n8n workflows over n8n’s official instance-level MCP server — works with the local n8n bundle or any n8n ≥ 2.20.0 instance.",
+      "summary": "MCP server definition and operator agent to search and run n8n workflows from ADI.",
       "keywords": [
+        "automation",
         "n8n",
         "mcp",
-        "automation",
-        "agent"
+        "agent",
+        "workflow"
       ],
-      "version": "1.0.1",
+      "version": "1.0.2",
+      "released": "2026-12-13",
+      "license": "MIT",
       "repo": "https://github.com/adi-family/mp-n8n-toolbox.git",
-      "commit": "233a30ae9cfcfbbf274da3908411fe3e4b24bd1b",
+      "commit": "c2d7a7a2e001c75fa0448dedfdf246a33ea620f8",
       "branch": "main",
-      "icon": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='10' fill='%23171717'/><circle cx='11' cy='24' r='4' fill='%23FF6D5A'/><circle cx='26' cy='14' r='4' fill='%23FF6D5A'/><circle cx='26' cy='34' r='4' fill='%23FF6D5A'/><path d='M15 23 22 15M15 25 22 33' stroke='%23FF6D5A' stroke-width='2.5' stroke-linecap='round'/><circle cx='39' cy='24' r='5' fill='%237DD3FC'/><path d='M30 24 34 24' stroke='%237DD3FC' stroke-width='2.5' stroke-linecap='round'/></svg>",
-      "readme": "# n8n-toolbox\n\nGives an ADI agent a door onto your n8n instance's workflows, over n8n's official\ninstance-level MCP server. No hive service of its own — this bundle is two elements:\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `n8n` | the MCP server definition: n8n's streamable-HTTP endpoint, bearer auth |\n| agent | `n8n-operator` | `harness:claude-sdk`, attached to the `n8n` server above |\n\n**Guides:** [n8n → ADI → n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) — this bundle covers ADI driving n8n; that guide covers the other direction, n8n handing data to an ADI agent.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n-toolbox\n```\n\nLands both elements globally under their published ids (`n8n`, `n8n-operator`) — installing\ntwice, or into a project, mints past a collision the ordinary way (see `[[Marketplace]]`). The\n`mcp` element always lands verbatim-or-refuses like a tool does: a second global install collides\non the exact id `n8n` unless you give it a project.\n\n## Secrets\n\n- `N8N_MCP_ACCESS_TOKEN` — the bearer token n8n's MCP server checks on every request. Get it from\n  n8n: **Settings → Instance-level MCP → Connect → API key tab**. If you installed the `n8n`\n  package in this same marketplace, `bin/provision.sh` already minted and set this for you under\n  that project — in that case there's nothing to do here but attach it (next section).\n\n  **Set it to the bare token**, exactly as n8n showed it to you — never with `Bearer ` written\n  into it:\n\n  ```sh\n  adi-mono secrets set N8N_MCP_ACCESS_TOKEN \"<the token n8n showed you>\" --project <id>\n  ```\n\n  The bundled `mcp/n8n.toml` names this secret with a `prefix`:\n\n  ```toml\n  Authorization = { secret = \"N8N_MCP_ACCESS_TOKEN\", prefix = \"Bearer \" }\n  ```\n\n  so `Bearer ` is glued onto the secret's resolved value at launch — the header n8n's MCP\n  middleware actually checks for is built for you, and the stored secret stays the plain token\n  n8n handed out (also what `process:codex`'s own bearer-token knob needs, raw). The CLI\n  equivalent of the line above is `adi-mono mcp save n8n --header\n  \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"` — see \"Pointing it at a different n8n\" below.\n\n- The agent needs the secret **attached**, not just the server declaring it — registering a\n  secret name on an `mcp` element never hands it to anybody (same rule a tool's `bin_tools`\n  follows). `n8n-operator` already lists it in `[[secrets]]`, so once the secret itself exists\n  under whichever scope you installed into, it resolves at launch with nothing further to do.\n  `adi-mono mcp show n8n` says whether the server itself still reports it missing.\n\n## Pointing it at a different n8n\n\nThe bundled `mcp/n8n.toml` defaults to `http://n8n.adi/mcp-server/http` — this marketplace's own\n`n8n` package, on this machine. n8n Cloud, a different self-hosted instance, or a different host\non this same machine all need the URL changed after install — the `mcp` kind supports exactly\nthis, no file edit required:\n\n```sh\nadi-mono mcp save n8n --url https://your-instance.app.n8n.cloud/mcp-server/http \\\n  --header \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"\n```\n\n(`adi-mono mcp show n8n` to confirm what's currently set.) Works with the `n8n` package here, or\nany n8n instance at or past the version that added instance-level MCP (n8n ≥2.20.0) — the server\nside is n8n's own, not something this bundle provides.\n\n## The agent\n\n`n8n-operator` is deliberately small: find a workflow, run it, report what actually came back,\nnever invent one. It runs on `harness:claude-sdk`, which needs its own LLM backend and Claude\ncredentials configured separately — `backend = \"harness:claude-sdk\"` with no `[[backends]]` row\nis legal (the file still parses and lands), but a run on it fails immediately with \"Not logged in\"\nuntil it answers on a real backend. If this machine already runs other `harness:claude-sdk`\nagents, point `n8n-operator` at the same one:\n\n```sh\nadi-mono agents save n8n-operator --llm <an-existing-harness-claude-sdk-backend-id>\n```\n\nOtherwise, set one up first — see `[[Agents]]`'s own backends section. This isn't something the\nbundle can do for you: a named LLM backend is never assumed to exist on the machine an install\nlands on, and this one carries no `llm/*.toml` of its own to create it (see `[[Building a\nmarketplace bundle]]`, \"Published names and installed ids\").\n\nOnce it can actually answer, run it with a task:\n\n```sh\nadi-mono agents run n8n-operator --message \"run my daily digest workflow\"\n```\n",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-n8n-toolbox/c2d7a7a2e001c75fa0448dedfdf246a33ea620f8/assets/icon.svg",
+      "features": [
+        "Registers n8n’s Streamable HTTP MCP server (`mcp/n8n.toml`) pointed at `http://n8n.adi/mcp-server/http` by default.",
+        "Ships `n8n-operator`, a focused agent that discovers available workflows via `tools/list`, executes them, and reports real outputs.",
+        "Automatically prefixes `Authorization: Bearer ` from the bare `N8N_MCP_ACCESS_TOKEN` secret so raw tokens work cleanly.",
+        "Retargets to n8n Cloud or any remote self-hosted n8n (≥ 2.20.0) in a single `adi-mono mcp save` command.",
+        "Requires no background service of its own — just an MCP server definition and an agent wired together."
+      ],
+      "usage": "1. Set your bare n8n MCP access token (from **Settings → Instance-level MCP → Connect → API key** in n8n, without `Bearer `):\n\n```sh\nadi-mono secrets set N8N_MCP_ACCESS_TOKEN \"<your-n8n-mcp-token>\"\n```\n\n2. Attach an existing `harness:claude-sdk` LLM backend to `n8n-operator`:\n\n```sh\nadi-mono agents save n8n-operator --llm <your-backend-id>\n```\n\n3. Ask `n8n-operator` to find and run a workflow:\n\n```sh\nadi-mono agents run n8n-operator --message \"run my daily digest workflow\"\n```",
+      "requirements": [
+        "A running n8n instance (≥ 2.20.0) with Instance-level MCP enabled — either the ADI `n8n` bundle or n8n Cloud / self-hosted.",
+        "A raw MCP access token saved as `N8N_MCP_ACCESS_TOKEN` (already minted automatically if you installed the `n8n` bundle in the same project).",
+        "A configured `harness:claude-sdk` LLM backend attached to `n8n-operator` after install."
+      ],
+      "faq": [
+        {
+          "q": "Does n8n-toolbox work with n8n Cloud or an existing self-hosted n8n?",
+          "a": "Yes. It defaults to `http://n8n.adi/mcp-server/http`, and you can point it at any n8n ≥ 2.20.0 instance with `adi-mono mcp save n8n --url https://your-instance/mcp-server/http --header \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"`."
+        },
+        {
+          "q": "Should I include \"Bearer \" when saving `N8N_MCP_ACCESS_TOKEN`?",
+          "a": "No. Save the bare token exactly as n8n displays it — `mcp/n8n.toml` uses `prefix = \"Bearer \"` to build the header automatically at launch."
+        },
+        {
+          "q": "Why doesn’t `n8n-operator` run immediately after install?",
+          "a": "Portable bundles never assume which LLM backend exists on your machine. Attach any configured `harness:claude-sdk` backend from **Settings → Agents** or via `adi-mono agents save n8n-operator --llm <backend-id>`."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.2",
+          "date": "2026-12-13",
+          "notes": [
+            "Added HTTPS Store icon, raster gallery previews, and full Store listing metadata.",
+            "Replaced internal wiki-link syntax in README with standard documentation links."
+          ]
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-11-16",
+          "notes": [
+            "Switched `mcp/n8n.toml` to use `prefix = \"Bearer \"` so `N8N_MCP_ACCESS_TOKEN` stores the raw n8n token.",
+            "Added link to the n8n → ADI → n8n integration guide."
+          ]
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-11-16",
+          "notes": [
+            "Initial release with `mcp/n8n` and the `n8n-operator` agent."
+          ]
+        }
+      ],
+      "gallery": [
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n-toolbox/c2d7a7a2e001c75fa0448dedfdf246a33ea620f8/assets/gallery-1-agent-chat.png",
+          "kind": "image",
+          "alt": "ADI chat with n8n-operator searching and executing an n8n workflow over MCP",
+          "caption": "Discover and execute n8n workflows directly from ADI chat — n8n-operator calls search_workflows and execute_workflow and reports real outputs."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n-toolbox/c2d7a7a2e001c75fa0448dedfdf246a33ea620f8/assets/gallery-2-mcp-config.png",
+          "kind": "image",
+          "alt": "mcp/n8n.toml and agents/n8n-operator.toml configuration with Bearer prefix secret wiring",
+          "caption": "Zero-boilerplate MCP wiring — defaults to local n8n.adi and retargets to n8n Cloud in one command."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/adi-family/mp-n8n-toolbox/c2d7a7a2e001c75fa0448dedfdf246a33ea620f8/assets/gallery-3-bundle-flow.png",
+          "kind": "image",
+          "alt": "Architecture flow from n8n-operator agent through Streamable HTTP MCP server to n8n workflows",
+          "caption": "Safe, inspectable execution — only workflows explicitly marked Available in MCP are visible and runnable."
+        }
+      ],
+      "readme": "# n8n-toolbox\n\nGives an ADI agent a door onto your n8n instance's workflows, over n8n's official\ninstance-level MCP server. No hive service of its own — this bundle is two elements:\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `n8n` | the MCP server definition: n8n's streamable-HTTP endpoint, bearer auth |\n| agent | `n8n-operator` | `harness:claude-sdk`, attached to the `n8n` server above |\n\n**Guides:** [n8n → ADI → n8n: process data in ADI and send the result back](https://docs.withadi.dev/n8n-to-adi/) — this bundle covers ADI driving n8n; that guide covers the other direction, n8n handing data to an ADI agent.\n\n## Install it\n\n```sh\nadi-mono marketplace install <source>/n8n-toolbox\n```\n\nLands both elements globally under their published ids (`n8n`, `n8n-operator`) — installing\ntwice, or into a project, mints past a collision the ordinary way (see [Marketplace](https://docs.withadi.dev/marketplace/)). The\n`mcp` element always lands verbatim-or-refuses like a tool does: a second global install collides\non the exact id `n8n` unless you give it a project.\n\n## Secrets\n\n- `N8N_MCP_ACCESS_TOKEN` — the bearer token n8n's MCP server checks on every request. Get it from\n  n8n: **Settings → Instance-level MCP → Connect → API key tab**. If you installed the `n8n`\n  package in this same marketplace, `bin/provision.sh` already minted and set this for you under\n  that project — in that case there's nothing to do here but attach it (next section).\n\n  **Set it to the bare token**, exactly as n8n showed it to you — never with `Bearer ` written\n  into it:\n\n  ```sh\n  adi-mono secrets set N8N_MCP_ACCESS_TOKEN \"<the token n8n showed you>\" --project <id>\n  ```\n\n  The bundled `mcp/n8n.toml` names this secret with a `prefix`:\n\n  ```toml\n  Authorization = { secret = \"N8N_MCP_ACCESS_TOKEN\", prefix = \"Bearer \" }\n  ```\n\n  so `Bearer ` is glued onto the secret's resolved value at launch — the header n8n's MCP\n  middleware actually checks for is built for you, and the stored secret stays the plain token\n  n8n handed out (also what `process:codex`'s own bearer-token knob needs, raw). The CLI\n  equivalent of the line above is `adi-mono mcp save n8n --header\n  \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"` — see \"Pointing it at a different n8n\" below.\n\n- The agent needs the secret **attached**, not just the server declaring it — registering a\n  secret name on an `mcp` element never hands it to anybody (same rule a tool's `bin_tools`\n  follows). `n8n-operator` already lists it in `[[secrets]]`, so once the secret itself exists\n  under whichever scope you installed into, it resolves at launch with nothing further to do.\n  `adi-mono mcp show n8n` says whether the server itself still reports it missing.\n\n## Pointing it at a different n8n\n\nThe bundled `mcp/n8n.toml` defaults to `http://n8n.adi/mcp-server/http` — this marketplace's own\n`n8n` package, on this machine. n8n Cloud, a different self-hosted instance, or a different host\non this same machine all need the URL changed after install — the `mcp` kind supports exactly\nthis, no file edit required:\n\n```sh\nadi-mono mcp save n8n --url https://your-instance.app.n8n.cloud/mcp-server/http \\\n  --header \"Authorization=bearer:N8N_MCP_ACCESS_TOKEN\"\n```\n\n(`adi-mono mcp show n8n` to confirm what's currently set.) Works with the `n8n` package here, or\nany n8n instance at or past the version that added instance-level MCP (n8n ≥2.20.0) — the server\nside is n8n's own, not something this bundle provides.\n\n## The agent\n\n`n8n-operator` is deliberately small: find a workflow, run it, report what actually came back,\nnever invent one. It runs on `harness:claude-sdk`, which needs its own LLM backend and Claude\ncredentials configured separately — `backend = \"harness:claude-sdk\"` with no `[[backends]]` row\nis legal (the file still parses and lands), but a run on it fails immediately with \"Not logged in\"\nuntil it answers on a real backend. If this machine already runs other `harness:claude-sdk`\nagents, point `n8n-operator` at the same one:\n\n```sh\nadi-mono agents save n8n-operator --llm <an-existing-harness-claude-sdk-backend-id>\n```\n\nOtherwise, set one up first — see the [Agents guide](https://docs.withadi.dev/agents/). This isn't something the\nbundle can do for you: a named LLM backend is never assumed to exist on the machine an install\nlands on, and this one carries no `llm/*.toml` of its own to create it (see [Building a\nmarketplace bundle](https://docs.withadi.dev/marketplace-bundles/)).\n\nOnce it can actually answer, run it with a task:\n\n```sh\nadi-mono agents run n8n-operator --message \"run my daily digest workflow\"\n```\n",
       "elements": [
         {
           "kind": "mcp",
           "name": "n8n",
-          "description": "n8n's instance-level MCP server: streamable HTTP, bearer auth."
+          "description": "n8n’s instance-level MCP server definition: Streamable HTTP transport with automatic Bearer secret auth."
         },
         {
           "kind": "agent",
           "name": "n8n-operator",
-          "description": "Finds and runs your n8n workflows through the n8n MCP server, and reports back what they returned."
+          "description": "Focused operator agent that searches and runs your n8n workflows over MCP and reports back their real results."
         }
       ]
     },
@@ -374,6 +370,935 @@
           "url": "https://raw.githubusercontent.com/adi-family/mp-invoice-generator/414c0d9de9aa6a9e581b4a85a72dc34721ba7cbd/assets/gallery-6-mobile-presets.png",
           "kind": "image",
           "caption": "Mobile · Settings — Presets, Designs, Payments, Clients, and AI Agent organized cleanly in one place."
+        }
+      ]
+    },
+    {
+      "slug": "producthunt",
+      "name": "Product Hunt",
+      "category": "business",
+      "categories": [
+        "news",
+        "productivity"
+      ],
+      "tagline": "Official Product Hunt MCP server for research and launches",
+      "description": "Connect ADI agents to Product Hunt over its official remote MCP server — research new products, compare alternatives, read reviews and leaderboards, and draft, check, and schedule your launch.",
+      "summary": "Official Product Hunt Streamable HTTP MCP server for startup research, leaderboards, and launch management.",
+      "keywords": [
+        "product-hunt",
+        "mcp",
+        "startups",
+        "launches",
+        "research",
+        "leaderboard"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-13",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-producthunt.git",
+      "commit": "3661a8770b1ec9bff5b2d48b9f610c2376fb31c7",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-producthunt/3661a8770b1ec9bff5b2d48b9f610c2376fb31c7/assets/icon.svg",
+      "features": [
+        "Registers Product Hunt’s official remote Streamable HTTP MCP server (`https://mcp.producthunt.com/mcp`) under the id `producthunt`.",
+        "Research and compare products: inspect makers, pricing, ratings, review highlights, alternatives, and investable startups ranked by Product Hunt’s Series A forecast.",
+        "Discover what’s new: search launches, browse categories, and check daily, weekly, monthly, or yearly leaderboards.",
+        "Manage your launch: start a draft, add images, check for missing details, preview changes, submit, edit, or reschedule with confirmation.",
+        "Uses OAuth with PKCE (CIMD or Dynamic Client Registration) — no API keys or static tokens to copy."
+      ],
+      "usage": "1. Install the bundle to register the `producthunt` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/producthunt\n```\n\n2. Attach `producthunt` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp producthunt\n```\n\n3. Complete OAuth sign-in with your Product Hunt account when prompted, then verify by asking:\n\n> \"Which Product Hunt account am I connected as?\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth with PKCE (CIMD or Dynamic Client Registration).",
+        "A Product Hunt account to sign in for personalized startup rankings and managing your own drafts and launches (public search, reviews, and leaderboards use public Product Hunt data)."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Product Hunt API key?",
+          "a": "No. Product Hunt’s MCP server uses OAuth with PKCE (CIMD or DCR) — you sign in with your Product Hunt account in the browser and approve access, with no key or token to copy."
+        },
+        {
+          "q": "Will my assistant submit or change a launch without asking?",
+          "a": "No. Submitting, editing, and rescheduling each start with a preview of the exact change, and the server instructs your assistant to show that preview and wait for your confirmation first."
+        },
+        {
+          "q": "What can it access in my Product Hunt account?",
+          "a": "Your profile and the drafts and launches you can manage as a hunter, maker, or team member, plus investable startup rankings. Product search, reviews, and leaderboards use public Product Hunt data."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "notes": [
+            "Initial release registering Product Hunt’s official Streamable HTTP MCP server (`https://mcp.producthunt.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Product Hunt MCP\n\nConnect ADI agents and assistants to [Product Hunt](https://www.producthunt.com/mcp/install) through Product Hunt's official remote Model Context Protocol (MCP) server. Research new products, compare alternatives, read reviews and leaderboards, and draft, check, and schedule your launch.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `producthunt` | Product Hunt's official Streamable HTTP MCP server (`https://mcp.producthunt.com/mcp`) |\n\n## What it does\n\n- **Research and compare** — Find investable startups among recent launches, read product profiles with makers, pricing, ratings, and review highlights, and find alternatives worth a look.\n- **Discover what's new** — Search launches, browse categories, and see what topped the leaderboard on any day, week, month, or year.\n- **Launch your product** — Start a draft, add images, find what's missing, preview the result, and submit when you're ready. Edit or reschedule after you submit.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/producthunt\n```\n\nThis registers the `producthunt` MCP server definition (`https://mcp.producthunt.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp producthunt\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show producthunt\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.producthunt.com/mcp`)\n- **Auth**: OAuth with PKCE — clients identify themselves with OAuth Client ID Metadata Documents (CIMD) or register with Dynamic Client Registration (DCR). There is **no API key** to copy or store.\n- Public Product Hunt data (product search, reviews, leaderboards) is available; signing in with your Product Hunt account unlocks investable startup rankings and managing your own drafts and launches.\n\n## Verify\n\nOnce connected and authenticated, ask your agent:\n\n> \"Which Product Hunt account am I connected as?\"\n\n## Links\n\n- Official install guide: https://www.producthunt.com/mcp/install\n- Markdown install spec: https://www.producthunt.com/mcp/install.md\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "producthunt",
+          "description": "Product Hunt’s official Streamable HTTP MCP server (`https://mcp.producthunt.com/mcp`) with OAuth PKCE authentication."
+        }
+      ]
+    },
+    {
+      "slug": "atlassian",
+      "name": "Atlassian",
+      "category": "developer",
+      "categories": [
+        "productivity",
+        "business"
+      ],
+      "tagline": "Official Atlassian Remote MCP server (v2) for Jira, Confluence, Bitbucket, and Loom",
+      "description": "Connect ADI agents to Atlassian over its official remote MCP server (v2) — search, summarize, create, and update work across Jira, Jira Service Management, Confluence, Bitbucket, Loom, Projects, and Goals powered by Teamwork Graph.",
+      "summary": "Official Atlassian Streamable HTTP MCP server (v2) for Jira, Confluence, Bitbucket, Loom, and Teamwork Graph.",
+      "keywords": [
+        "atlassian",
+        "mcp",
+        "jira",
+        "confluence",
+        "bitbucket",
+        "loom"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-atlassian.git",
+      "commit": "ae75ac3071ef956db993ba079d89ca81a1739c6c",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-atlassian/ae75ac3071ef956db993ba079d89ca81a1739c6c/assets/icon.svg",
+      "features": [
+        "Registers Atlassian’s official remote Streamable HTTP MCP server v2 (`https://mcp.atlassian.com/v2/mcp`) under the id `atlassian`.",
+        "Search and summarize across Jira, Jira Service Management, Confluence, Bitbucket, Projects, Goals, and more without switching tabs.",
+        "Work across multiple Atlassian sites, Bitbucket workspaces, and Trello workspaces in your organization in a single session.",
+        "Retrieve and review Loom video and meeting recordings, and create or update Jira work items and Confluence pages from natural language.",
+        "Uses OAuth 2.1 authorization so every action respects your existing Atlassian access controls and permissions."
+      ],
+      "usage": "1. Install the bundle to register the `atlassian` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/atlassian\n```\n\n2. Attach `atlassian` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp atlassian\n```\n\n3. Complete OAuth 2.1 sign-in with your Atlassian account when prompted, select the sites and workspaces you want to connect, then verify by asking:\n\n> \"Summarize my recent Jira work items and open Confluence updates.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "An Atlassian Cloud account with access to the Jira, Confluence, Bitbucket, Loom, or Trello sites/workspaces you want to connect."
+      ],
+      "faq": [
+        {
+          "q": "Do I need an Atlassian API token?",
+          "a": "No. Atlassian’s remote MCP server uses OAuth 2.1 by default — you sign in with your Atlassian account in the browser and choose which sites and workspaces to authorize. Optional API token authentication is also supported by Atlassian if needed."
+        },
+        {
+          "q": "Can I connect multiple Atlassian sites and workspaces?",
+          "a": "Yes. During OAuth sign-in you can select multiple sites, Bitbucket workspaces, and Trello workspaces within the same organization (unless restricted by your organization admin). To change your selection later, disconnect and reconnect."
+        },
+        {
+          "q": "What permissions does the agent have?",
+          "a": "All actions run with your existing Atlassian access controls and permissions on the sites and workspaces you authorized. Enriched Teamwork Graph search/context tools also consume Rovo credits according to your Atlassian plan."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Atlassian’s official remote Streamable HTTP MCP server v2 (`https://mcp.atlassian.com/v2/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Atlassian MCP\n\nConnect ADI agents and assistants to [Atlassian](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/) through Atlassian's official remote Model Context Protocol (MCP) server (v2). Search, summarize, create, and update work across Jira, Jira Service Management, Confluence, Bitbucket, Loom, Projects, and Goals in one conversation — powered by Teamwork Graph.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `atlassian` | Atlassian's official Streamable HTTP MCP server v2 (`https://mcp.atlassian.com/v2/mcp`) |\n\n## What it does\n\n- **Search and summarize across Atlassian apps** — Query and summarize Jira, Jira Service Management, Confluence, Bitbucket, Projects, Goals, and more without switching tabs.\n- **Work across multiple sites** — Connect several Atlassian sites, Bitbucket workspaces, and Trello workspaces in your organization at once.\n- **Retrieve Loom recordings** — Pull and review video and meeting recordings from Loom.\n- **Create and update work** — Create and update Jira work items, transition statuses, add comments, or draft Confluence pages from natural language commands.\n- **Automate repetitive tasks** — Turn meeting notes or specs directly into structured Jira work items or Confluence updates.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/atlassian\n```\n\nThis registers the `atlassian` MCP server definition (`https://mcp.atlassian.com/v2/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp atlassian\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show atlassian\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.atlassian.com/v2/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Atlassian account when prompted and select the sites, Bitbucket workspaces, and Trello workspaces in your organization that you want the agent to access. All actions respect your existing Atlassian access controls and permissions.\n- Optional API token authentication is also supported by Atlassian's remote MCP server if needed.\n- To add or remove connected sites later, disconnect and reconnect the Atlassian MCP server to update your selection.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Summarize my recent Jira work items and open Confluence updates.\"\n\n## Notes\n\n- Enriched Teamwork Graph search and context tools (such as `getTeamworkGraphContext`, `searchAtlassian`, and `search`) consume Rovo credits according to your Atlassian plan.\n- If you connect through an MCP gateway that requires a flat tool list instead of discovery/execute tools, you can point the URL to `https://mcp.atlassian.com/v2/mcp?tools=all`.\n\n## Links\n\n- Official setup guide: https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "atlassian",
+          "description": "Atlassian’s official Streamable HTTP MCP server v2 (`https://mcp.atlassian.com/v2/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "github",
+      "name": "GitHub",
+      "category": "developer",
+      "categories": [
+        "productivity",
+        "automation"
+      ],
+      "tagline": "Official GitHub remote MCP server for repos, PRs, issues, and Actions",
+      "description": "Connect ADI agents to GitHub over its official remote MCP server — browse repositories, review pull requests, triage issues, search code, and inspect Actions workflows.",
+      "summary": "Official GitHub Streamable HTTP MCP server for repositories, pull requests, issues, code search, and Actions.",
+      "keywords": [
+        "github",
+        "mcp",
+        "git",
+        "pull-requests",
+        "issues",
+        "code-review"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-github.git",
+      "commit": "d23c87afcc6245a2687ac824a579eae0ec06846a",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-github/d23c87afcc6245a2687ac824a579eae0ec06846a/assets/icon.svg",
+      "features": [
+        "Registers GitHub’s official remote Streamable HTTP MCP server (`https://api.githubcopilot.com/mcp/`) under the id `github`.",
+        "Read and navigate repositories: inspect files, branches, commits, releases, and run code search across orgs.",
+        "Manage pull requests and issues: create, comment, label, review diffs, and check merge status.",
+        "Monitor GitHub Actions workflows, jobs, and security advisories directly from chat.",
+        "Uses OAuth 2.1 authentication (or optional Personal Access Token) respecting your GitHub permissions."
+      ],
+      "usage": "1. Install the bundle to register the `github` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/github\n```\n\n2. Attach `github` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp github\n```\n\n3. Complete OAuth sign-in with your GitHub account when prompted, then verify by asking:\n\n> \"List my open pull requests across repositories.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A GitHub account with access to the repositories and organizations you want to connect."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a GitHub Personal Access Token?",
+          "a": "No. GitHub’s official remote MCP server supports OAuth 2.1 — sign in with your GitHub account in the browser and approve access without copying static tokens."
+        },
+        {
+          "q": "Does it work with private repositories?",
+          "a": "Yes. Actions run with the permissions of your authenticated GitHub account and any organization OAuth policies in effect."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering GitHub’s official remote Streamable HTTP MCP server (`https://api.githubcopilot.com/mcp/`)."
+          ]
+        }
+      ],
+      "readme": "# GitHub MCP\n\nConnect ADI agents and assistants to [GitHub](https://github.com/github/github-mcp-server) through GitHub's official remote Model Context Protocol (MCP) server. Browse repositories, review pull requests, triage issues, search code, and inspect Actions workflows.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `github` | GitHub's official Streamable HTTP MCP server (`https://api.githubcopilot.com/mcp/`) |\n\n## What it does\n\n- **Repositories & code** — Browse files, branches, commits, releases, and search code across your repositories.\n- **Pull requests & issues** — Create, triage, label, comment on, and review pull requests and issues.\n- **Actions & security** — Inspect workflow runs, job logs, and repository security alerts.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/github\n```\n\nThis registers the `github` MCP server definition (`https://api.githubcopilot.com/mcp/`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp github\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show github\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://api.githubcopilot.com/mcp/`)\n- **Auth**: OAuth 2.1 — sign in with your GitHub account when prompted. All actions respect your existing repository and organization permissions.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List my open pull requests across repositories.\"\n\n## Links\n\n- Official MCP documentation: https://github.com/github/github-mcp-server\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "github",
+          "description": "GitHub’s official Streamable HTTP MCP server (`https://api.githubcopilot.com/mcp/`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "linear",
+      "name": "Linear",
+      "category": "developer",
+      "categories": [
+        "productivity",
+        "business"
+      ],
+      "tagline": "Official Linear remote MCP server for issues, projects, and cycles",
+      "description": "Connect ADI agents to Linear over its official remote MCP server — search, create, update, and triage issues, projects, cycles, comments, and roadmaps.",
+      "summary": "Official Linear Streamable HTTP MCP server for issue tracking, projects, cycles, and product roadmaps.",
+      "keywords": [
+        "linear",
+        "mcp",
+        "issues",
+        "project-management",
+        "sprints",
+        "roadmap"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-linear.git",
+      "commit": "af23516a992e4c4b9fbd03909a456a9c8a696e56",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-linear/af23516a992e4c4b9fbd03909a456a9c8a696e56/assets/icon.svg",
+      "features": [
+        "Registers Linear’s official remote Streamable HTTP MCP server (`https://mcp.linear.app/mcp`) under the id `linear`.",
+        "Create, search, filter, and update Linear issues, priorities, labels, assignees, and workflow states.",
+        "Inspect and manage projects, milestones, cycles, and team roadmaps directly from chat.",
+        "Read and post issue comments and link engineering work to specs or PRs.",
+        "Uses OAuth 2.1 with PKCE — sign in with your Linear account, no API key needed."
+      ],
+      "usage": "1. Install the bundle to register the `linear` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/linear\n```\n\n2. Attach `linear` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp linear\n```\n\n3. Complete OAuth sign-in with your Linear account when prompted, then verify by asking:\n\n> \"Show me my assigned Linear issues in the current cycle.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 with PKCE.",
+        "A Linear account and workspace."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Linear API key?",
+          "a": "No. Linear’s remote MCP server uses OAuth 2.1 with PKCE — you authorize directly in the browser with your Linear account."
+        },
+        {
+          "q": "Does it respect my Linear workspace permissions?",
+          "a": "Yes. Every query and mutation runs under your authenticated Linear user permissions."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Linear’s official remote Streamable HTTP MCP server (`https://mcp.linear.app/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Linear MCP\n\nConnect ADI agents and assistants to [Linear](https://linear.app/docs/mcp) through Linear's official remote Model Context Protocol (MCP) server. Search, create, update, and triage issues, projects, cycles, comments, and roadmaps.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `linear` | Linear's official Streamable HTTP MCP server (`https://mcp.linear.app/mcp`) |\n\n## What it does\n\n- **Issues & triage** — Search, create, update, assign, label, and transition issues across teams.\n- **Projects & cycles** — Inspect active cycles, project progress, milestones, and roadmaps.\n- **Collaboration** — Read context and post comments without leaving your agent conversation.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/linear\n```\n\nThis registers the `linear` MCP server definition (`https://mcp.linear.app/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp linear\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show linear\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.linear.app/mcp`)\n- **Auth**: OAuth 2.1 with PKCE — sign in with your Linear account when prompted. No static API key is required.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Show me my assigned Linear issues in the current cycle.\"\n\n## Links\n\n- Official MCP documentation: https://linear.app/docs/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "linear",
+          "description": "Linear’s official Streamable HTTP MCP server (`https://mcp.linear.app/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "notion",
+      "name": "Notion",
+      "category": "productivity",
+      "categories": [
+        "business",
+        "communication"
+      ],
+      "tagline": "Official Notion remote MCP server for pages, wikis, and databases",
+      "description": "Connect ADI agents to Notion over its official remote MCP server — search across your workspace, read and draft pages, query databases, and keep docs up to date.",
+      "summary": "Official Notion Streamable HTTP MCP server for workspace search, pages, wikis, and databases.",
+      "keywords": [
+        "notion",
+        "mcp",
+        "docs",
+        "wiki",
+        "knowledge-base",
+        "databases"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-notion.git",
+      "commit": "e8fe54786ebb17e6a5aeb0302be5b6ab78f478e4",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-notion/e8fe54786ebb17e6a5aeb0302be5b6ab78f478e4/assets/icon.svg",
+      "features": [
+        "Registers Notion’s official remote Streamable HTTP MCP server (`https://mcp.notion.com/mcp`) under the id `notion`.",
+        "Search across Notion pages, wikis, and databases using natural language.",
+        "Read full page contents, summarize specs, and draft or update structured Notion pages.",
+        "Query and update Notion database entries, properties, and comments.",
+        "Uses OAuth 2.1 authorization so agents only see pages and workspaces you grant access to."
+      ],
+      "usage": "1. Install the bundle to register the `notion` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/notion\n```\n\n2. Attach `notion` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp notion\n```\n\n3. Complete OAuth sign-in with your Notion account when prompted, then verify by asking:\n\n> \"Search my Notion workspace for recent meeting notes.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Notion account and workspace."
+      ],
+      "faq": [
+        {
+          "q": "Do I need to create a Notion internal integration token?",
+          "a": "No. Notion’s official remote MCP server uses OAuth 2.1 — sign in with Notion in the browser and approve workspace access directly."
+        },
+        {
+          "q": "Can the agent access private pages I do not share?",
+          "a": "Actions respect your Notion account permissions and the workspace access you approve during OAuth."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Notion’s official remote Streamable HTTP MCP server (`https://mcp.notion.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Notion MCP\n\nConnect ADI agents and assistants to [Notion](https://developers.notion.com/docs/mcp) through Notion's official remote Model Context Protocol (MCP) server. Search across your workspace, read and draft pages, query databases, and keep docs up to date.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `notion` | Notion's official Streamable HTTP MCP server (`https://mcp.notion.com/mcp`) |\n\n## What it does\n\n- **Workspace search** — Find relevant pages, specs, and notes across your Notion workspace.\n- **Pages & wikis** — Read, summarize, create, and update structured Notion documents.\n- **Databases** — Query records, add entries, and update database properties.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/notion\n```\n\nThis registers the `notion` MCP server definition (`https://mcp.notion.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp notion\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show notion\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.notion.com/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Notion account and select the workspace to connect.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Search my Notion workspace for recent meeting notes.\"\n\n## Links\n\n- Official MCP documentation: https://developers.notion.com/docs/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "notion",
+          "description": "Notion’s official Streamable HTTP MCP server (`https://mcp.notion.com/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "sentry",
+      "name": "Sentry",
+      "category": "developer",
+      "categories": [
+        "utilities",
+        "security"
+      ],
+      "tagline": "Official Sentry remote MCP server for error triage and root-cause analysis",
+      "description": "Connect ADI agents to Sentry over its official remote MCP server — inspect issues, stack traces, releases, traces, and AI-powered root-cause analysis.",
+      "summary": "Official Sentry Streamable HTTP MCP server for error tracking, stack traces, releases, and diagnostics.",
+      "keywords": [
+        "sentry",
+        "mcp",
+        "errors",
+        "observability",
+        "debugging",
+        "monitoring"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-sentry.git",
+      "commit": "a37619bc066561ea47666a2b43b0265c07bdd2f9",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-sentry/a37619bc066561ea47666a2b43b0265c07bdd2f9/assets/icon.svg",
+      "features": [
+        "Registers Sentry’s official remote Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) under the id `sentry`.",
+        "Query unresolved errors, stack traces, breadcrumbs, tags, and affected users.",
+        "Inspect projects, releases, deploys, and performance traces.",
+        "Trigger Sentry root-cause analysis and turn error reports directly into code fixes.",
+        "Uses OAuth 2.1 authentication respecting your Sentry organization and team permissions."
+      ],
+      "usage": "1. Install the bundle to register the `sentry` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\n2. Attach `sentry` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\n3. Complete OAuth sign-in with your Sentry account when prompted, then verify by asking:\n\n> \"List the top unresolved Sentry issues in my organization.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Sentry account and organization."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Sentry auth token?",
+          "a": "No. Sentry’s official remote MCP server uses OAuth 2.1 — sign in with your Sentry account in the browser when prompted."
+        },
+        {
+          "q": "Can it triage issues across multiple Sentry projects?",
+          "a": "Yes. It can query any organization and project your authenticated Sentry account has access to."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Sentry’s official remote Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Sentry MCP\n\nConnect ADI agents and assistants to [Sentry](https://docs.sentry.io/product/sentry-mcp/) through Sentry's official remote Model Context Protocol (MCP) server. Inspect issues, stack traces, releases, traces, and AI-powered root-cause analysis.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `sentry` | Sentry's official Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) |\n\n## What it does\n\n- **Error triage** — Search and inspect issues, stack traces, event payloads, and frequency trends.\n- **Root-cause analysis** — Pull diagnostics and context to pinpoint bugs faster.\n- **Releases & health** — Check release adoption, regressions, and project health.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\nThis registers the `sentry` MCP server definition (`https://mcp.sentry.dev/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show sentry\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.sentry.dev/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Sentry account when prompted. No static auth token required.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List the top unresolved Sentry issues in my organization.\"\n\n## Links\n\n- Official MCP documentation: https://docs.sentry.io/product/sentry-mcp/\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "sentry",
+          "description": "Sentry’s official Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "figma",
+      "name": "Figma",
+      "category": "design",
+      "categories": [
+        "developer",
+        "productivity"
+      ],
+      "tagline": "Official Figma remote MCP server for design-to-code context and components",
+      "description": "Connect ADI agents to Figma over its official remote MCP server — inspect frames, components, design tokens, styles, and Code Connect mappings for accurate UI implementation.",
+      "summary": "Official Figma Streamable HTTP MCP server for frames, design tokens, components, and design-to-code workflows.",
+      "keywords": [
+        "figma",
+        "mcp",
+        "design",
+        "ui",
+        "components",
+        "design-tokens"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-figma.git",
+      "commit": "6ca29f5a2a76431abf30052df0c0c3197b172075",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-figma/6ca29f5a2a76431abf30052df0c0c3197b172075/assets/icon.svg",
+      "features": [
+        "Registers Figma’s official remote Streamable HTTP MCP server (`https://mcp.figma.com/mcp`) under the id `figma`.",
+        "Read structured layout, spacing, typography, color variables, and component metadata directly from Figma URLs.",
+        "Use Code Connect mappings to align generated UI with your existing component library.",
+        "Capture frame screenshots and inspect design systems without manual redlining.",
+        "Uses OAuth 2.1 authorization tied to your Figma account and file permissions."
+      ],
+      "usage": "1. Install the bundle to register the `figma` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/figma\n```\n\n2. Attach `figma` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp figma\n```\n\n3. Complete OAuth sign-in with your Figma account when prompted, then verify by asking:\n\n> \"Inspect this Figma frame URL and summarize its layout, colors, and typography.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Figma account with access to the files you want to inspect."
+      ],
+      "faq": [
+        {
+          "q": "Do I need the Figma desktop app running?",
+          "a": "No. This bundle connects to Figma’s hosted remote MCP server (`https://mcp.figma.com/mcp`), so you can paste Figma file or frame URLs directly."
+        },
+        {
+          "q": "Do I need a Figma Personal Access Token?",
+          "a": "No. Authentication uses Figma’s OAuth 2.1 flow in your browser."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Figma’s official remote Streamable HTTP MCP server (`https://mcp.figma.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Figma MCP\n\nConnect ADI agents and assistants to [Figma](https://developers.figma.com/docs/figma-mcp-server/) through Figma's official remote Model Context Protocol (MCP) server. Inspect frames, components, design tokens, styles, and Code Connect mappings for accurate UI implementation.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `figma` | Figma's official Streamable HTTP MCP server (`https://mcp.figma.com/mcp`) |\n\n## What it does\n\n- **Design context** — Extract structured layout, auto-layout properties, typography, and spacing from Figma nodes.\n- **Variables & tokens** — Read color, spacing, and theme variables from your design system.\n- **Code Connect** — Map Figma components to real codebase components for higher-fidelity UI code.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/figma\n```\n\nThis registers the `figma` MCP server definition (`https://mcp.figma.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp figma\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show figma\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.figma.com/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Figma account when prompted. All access respects your Figma file permissions.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Inspect this Figma frame URL and summarize its layout, colors, and typography.\"\n\n## Links\n\n- Official MCP documentation: https://developers.figma.com/docs/figma-mcp-server/\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "figma",
+          "description": "Figma’s official Streamable HTTP MCP server (`https://mcp.figma.com/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "stripe",
+      "name": "Stripe",
+      "category": "finance",
+      "categories": [
+        "business",
+        "developer"
+      ],
+      "tagline": "Official Stripe remote MCP server for payments, billing, and docs",
+      "description": "Connect ADI agents to Stripe over its official remote MCP server — inspect customers, invoices, subscriptions, payment intents, and search Stripe documentation.",
+      "summary": "Official Stripe Streamable HTTP MCP server for payments, customers, subscriptions, invoices, and API docs.",
+      "keywords": [
+        "stripe",
+        "mcp",
+        "payments",
+        "billing",
+        "invoices",
+        "subscriptions"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-stripe.git",
+      "commit": "9f0b1c80f111a112fc4bf6dbcfb9ed13b8739bf1",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-stripe/9f0b1c80f111a112fc4bf6dbcfb9ed13b8739bf1/assets/icon.svg",
+      "features": [
+        "Registers Stripe’s official remote Streamable HTTP MCP server (`https://mcp.stripe.com`) under the id `stripe`.",
+        "Query and manage customers, products, prices, payment links, invoices, and subscriptions.",
+        "Inspect payment intents, refunds, balances, and disputes directly from your agent.",
+        "Search official Stripe API documentation while building billing integrations.",
+        "Uses OAuth 2.1 authorization so you choose which Stripe account (test or live) to connect."
+      ],
+      "usage": "1. Install the bundle to register the `stripe` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/stripe\n```\n\n2. Attach `stripe` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp stripe\n```\n\n3. Complete OAuth sign-in with your Stripe account when prompted, then verify by asking:\n\n> \"List my recent Stripe customers and active products.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Stripe account (sandbox/test mode recommended while developing)."
+      ],
+      "faq": [
+        {
+          "q": "Do I need to paste a Stripe secret API key?",
+          "a": "No. Stripe’s hosted MCP server uses OAuth 2.1 — sign in with Stripe in the browser and authorize the specific account and mode you want."
+        },
+        {
+          "q": "Can I connect a Stripe test/sandbox account first?",
+          "a": "Yes. During OAuth authorization you can choose a sandbox or test-mode account before ever connecting live data."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Stripe’s official remote Streamable HTTP MCP server (`https://mcp.stripe.com`)."
+          ]
+        }
+      ],
+      "readme": "# Stripe MCP\n\nConnect ADI agents and assistants to [Stripe](https://docs.stripe.com/mcp) through Stripe's official remote Model Context Protocol (MCP) server. Inspect customers, invoices, subscriptions, payment intents, and search Stripe documentation.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `stripe` | Stripe's official Streamable HTTP MCP server (`https://mcp.stripe.com`) |\n\n## What it does\n\n- **Billing & customers** — Look up customers, subscriptions, invoices, products, and prices.\n- **Payments & refunds** — Inspect payment intents, payment links, balances, and disputes.\n- **Stripe docs** — Search up-to-date Stripe API and integration guides while coding.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/stripe\n```\n\nThis registers the `stripe` MCP server definition (`https://mcp.stripe.com`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp stripe\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show stripe\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.stripe.com`)\n- **Auth**: OAuth 2.1 — sign in with your Stripe account when prompted and select the account you want to authorize.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List my recent Stripe customers and active products.\"\n\n## Links\n\n- Official MCP documentation: https://docs.stripe.com/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "stripe",
+          "description": "Stripe’s official Streamable HTTP MCP server (`https://mcp.stripe.com`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare",
+      "category": "developer",
+      "categories": [
+        "security",
+        "utilities"
+      ],
+      "tagline": "Official Cloudflare remote MCP server for Workers, DNS, and edge infra",
+      "description": "Connect ADI agents to Cloudflare over its official remote MCP server — inspect and manage Workers, KV, R2, D1, DNS, and edge observability.",
+      "summary": "Official Cloudflare Streamable HTTP MCP server for Workers, storage, DNS, and edge infrastructure.",
+      "keywords": [
+        "cloudflare",
+        "mcp",
+        "workers",
+        "dns",
+        "edge",
+        "cloud"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-cloudflare.git",
+      "commit": "5db089c7afdbd78ce00afd6250ee3256e4fe9cee",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-cloudflare/5db089c7afdbd78ce00afd6250ee3256e4fe9cee/assets/icon.svg",
+      "features": [
+        "Registers Cloudflare’s official remote Streamable HTTP MCP server (`https://mcp.cloudflare.com/mcp`) under the id `cloudflare`.",
+        "Inspect and manage Cloudflare Workers, KV namespaces, R2 buckets, and D1 databases.",
+        "Query account configuration, zones, DNS records, and edge logs.",
+        "Uses OAuth 2.1 authorization tied to your Cloudflare account — no global API keys required."
+      ],
+      "usage": "1. Install the bundle to register the `cloudflare` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/cloudflare\n```\n\n2. Attach `cloudflare` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp cloudflare\n```\n\n3. Complete OAuth sign-in with your Cloudflare account when prompted, then verify by asking:\n\n> \"List my Cloudflare accounts and deployed Workers.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Cloudflare account."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Cloudflare API token?",
+          "a": "No. Cloudflare’s remote MCP server uses OAuth 2.1 — sign in with your Cloudflare account in the browser and approve scoped access."
+        },
+        {
+          "q": "What Cloudflare resources can it access?",
+          "a": "It accesses the Cloudflare accounts and services permitted by your OAuth scopes and user role."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Cloudflare’s official remote Streamable HTTP MCP server (`https://mcp.cloudflare.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Cloudflare MCP\n\nConnect ADI agents and assistants to [Cloudflare](https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/) through Cloudflare's official remote Model Context Protocol (MCP) server. Inspect and manage Workers, KV, R2, D1, DNS, and edge observability.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `cloudflare` | Cloudflare's official Streamable HTTP MCP server (`https://mcp.cloudflare.com/mcp`) |\n\n## What it does\n\n- **Workers & compute** — Inspect deployed Workers, bindings, and account resources.\n- **Storage & data** — Work with KV, R2, and D1 resources.\n- **Edge & DNS** — Inspect zones, DNS configuration, and observability data.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/cloudflare\n```\n\nThis registers the `cloudflare` MCP server definition (`https://mcp.cloudflare.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp cloudflare\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show cloudflare\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.cloudflare.com/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Cloudflare account when prompted.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List my Cloudflare accounts and deployed Workers.\"\n\n## Links\n\n- Official MCP documentation: https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "cloudflare",
+          "description": "Cloudflare’s official Streamable HTTP MCP server (`https://mcp.cloudflare.com/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "supabase",
+      "name": "Supabase",
+      "category": "data",
+      "categories": [
+        "developer",
+        "utilities"
+      ],
+      "tagline": "Official Supabase remote MCP server for Postgres, migrations, and logs",
+      "description": "Connect ADI agents to Supabase over its official remote MCP server — inspect schemas, run SQL, manage migrations, check logs, and work with Edge Functions.",
+      "summary": "Official Supabase Streamable HTTP MCP server for Postgres databases, migrations, logs, and Edge Functions.",
+      "keywords": [
+        "supabase",
+        "mcp",
+        "postgres",
+        "database",
+        "sql",
+        "backend"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-supabase.git",
+      "commit": "27d6541a02e28dc29428d456c2ec3316993cdf53",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-supabase/27d6541a02e28dc29428d456c2ec3316993cdf53/assets/icon.svg",
+      "features": [
+        "Registers Supabase’s official remote Streamable HTTP MCP server (`https://mcp.supabase.com/mcp`) under the id `supabase`.",
+        "Inspect Postgres tables, schemas, policies, and run SQL queries or migrations.",
+        "Check database, Auth, Storage, and Edge Function logs for rapid debugging.",
+        "Generate TypeScript types and inspect Supabase project configuration.",
+        "Uses OAuth 2.1 authorization with organization and project-level scoping."
+      ],
+      "usage": "1. Install the bundle to register the `supabase` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/supabase\n```\n\n2. Attach `supabase` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp supabase\n```\n\n3. Complete OAuth sign-in with your Supabase account when prompted, then verify by asking:\n\n> \"List my Supabase projects and summarize the tables in my active database.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Supabase account and organization."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Supabase Personal Access Token?",
+          "a": "No. Supabase’s hosted MCP server uses OAuth 2.1 — sign in in the browser and choose which organization to authorize."
+        },
+        {
+          "q": "Can I restrict access to a single project or read-only mode?",
+          "a": "Yes. Supabase supports query parameters such as `?project_ref=<ref>&read_only=true` if you customize the server URL with `adi-mono mcp save supabase --url ...`."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Supabase’s official remote Streamable HTTP MCP server (`https://mcp.supabase.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Supabase MCP\n\nConnect ADI agents and assistants to [Supabase](https://supabase.com/docs/guides/getting-started/mcp) through Supabase's official remote Model Context Protocol (MCP) server. Inspect schemas, run SQL, manage migrations, check logs, and work with Edge Functions.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `supabase` | Supabase's official Streamable HTTP MCP server (`https://mcp.supabase.com/mcp`) |\n\n## What it does\n\n- **Postgres & SQL** — Inspect schemas, run queries, apply migrations, and check advisors.\n- **Logs & debugging** — Pull Postgres, Auth, API, and Edge Function logs.\n- **Project management** — List projects, branches, and generate typed database definitions.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/supabase\n```\n\nThis registers the `supabase` MCP server definition (`https://mcp.supabase.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp supabase\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show supabase\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.supabase.com/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Supabase account when prompted. You can optionally scope to a single project or read-only mode via URL parameters (`?project_ref=<id>&read_only=true`).\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List my Supabase projects and summarize the tables in my active database.\"\n\n## Links\n\n- Official MCP documentation: https://supabase.com/docs/guides/getting-started/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "supabase",
+          "description": "Supabase’s official Streamable HTTP MCP server (`https://mcp.supabase.com/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "vercel",
+      "name": "Vercel",
+      "category": "developer",
+      "categories": [
+        "utilities",
+        "automation"
+      ],
+      "tagline": "Official Vercel remote MCP server for deployments, logs, and projects",
+      "description": "Connect ADI agents to Vercel over its official remote MCP server — inspect deployments, read build and runtime logs, manage projects and domains, and search Vercel docs.",
+      "summary": "Official Vercel Streamable HTTP MCP server for deployments, build logs, projects, domains, and docs.",
+      "keywords": [
+        "vercel",
+        "mcp",
+        "deployments",
+        "nextjs",
+        "hosting",
+        "logs"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-vercel.git",
+      "commit": "2af95fae12e872243a68fdd290092977a9c1910d",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-vercel/2af95fae12e872243a68fdd290092977a9c1910d/assets/icon.svg",
+      "features": [
+        "Registers Vercel’s official remote Streamable HTTP MCP server (`https://mcp.vercel.com`) under the id `vercel`.",
+        "Inspect deployments, preview URLs, build logs, and runtime logs to diagnose failures fast.",
+        "Browse Vercel teams, projects, environment configuration, and custom domains.",
+        "Search official Vercel documentation directly from your coding agent.",
+        "Uses OAuth 2.1 authentication tied to your Vercel account and team permissions."
+      ],
+      "usage": "1. Install the bundle to register the `vercel` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/vercel\n```\n\n2. Attach `vercel` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp vercel\n```\n\n3. Complete OAuth sign-in with your Vercel account when prompted, then verify by asking:\n\n> \"Show my latest Vercel deployments and flag any build errors.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Vercel account."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a Vercel API token?",
+          "a": "No. Vercel’s official remote MCP server uses OAuth 2.1 — sign in with Vercel in the browser when prompted."
+        },
+        {
+          "q": "Can it inspect failed deployment logs?",
+          "a": "Yes. Your agent can list recent deployments and pull build or runtime logs to help diagnose issues."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Vercel’s official remote Streamable HTTP MCP server (`https://mcp.vercel.com`)."
+          ]
+        }
+      ],
+      "readme": "# Vercel MCP\n\nConnect ADI agents and assistants to [Vercel](https://vercel.com/docs/mcp/vercel-mcp) through Vercel's official remote Model Context Protocol (MCP) server. Inspect deployments, read build and runtime logs, manage projects and domains, and search Vercel docs.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `vercel` | Vercel's official Streamable HTTP MCP server (`https://mcp.vercel.com`) |\n\n## What it does\n\n- **Deployments & logs** — Check deployment status, preview URLs, and build/runtime logs.\n- **Projects & domains** — Inspect projects, teams, and domain setup.\n- **Documentation** — Query up-to-date Vercel and Next.js platform docs.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/vercel\n```\n\nThis registers the `vercel` MCP server definition (`https://mcp.vercel.com`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp vercel\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show vercel\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.vercel.com`)\n- **Auth**: OAuth 2.1 — sign in with your Vercel account when prompted.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Show my latest Vercel deployments and flag any build errors.\"\n\n## Links\n\n- Official MCP documentation: https://vercel.com/docs/mcp/vercel-mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "vercel",
+          "description": "Vercel’s official Streamable HTTP MCP server (`https://mcp.vercel.com`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "slack",
+      "name": "Slack",
+      "category": "communication",
+      "categories": [
+        "productivity",
+        "business"
+      ],
+      "tagline": "Official Slack remote MCP server for searching messages and channels",
+      "description": "Connect ADI agents to Slack over its official remote MCP server — search messages and files, read threads, summarize channels, and draft updates with your workspace permissions.",
+      "summary": "Official Slack Streamable HTTP MCP server for workspace search, channel summaries, and thread context.",
+      "keywords": [
+        "slack",
+        "mcp",
+        "chat",
+        "messaging",
+        "channels",
+        "communication"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-slack.git",
+      "commit": "b3b44e4759f5925d2220ab4b925ebaaabc4ce195",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-slack/b3b44e4759f5925d2220ab4b925ebaaabc4ce195/assets/icon.svg",
+      "features": [
+        "Registers Slack’s official remote Streamable HTTP MCP server (`https://mcp.slack.com/mcp`) under the id `slack`.",
+        "Search messages, threads, and files across channels you belong to.",
+        "Read conversation threads and generate concise channel or incident summaries.",
+        "Send or draft messages and look up workspace users and channels.",
+        "Uses first-party Slack OAuth 2.1 so every action respects your Slack workspace permissions."
+      ],
+      "usage": "1. Install the bundle to register the `slack` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/slack\n```\n\n2. Attach `slack` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp slack\n```\n\n3. Complete OAuth sign-in with your Slack account when prompted, then verify by asking:\n\n> \"Summarize the latest discussion in my engineering Slack channel.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "A Slack workspace account (some workspaces may require admin approval for third-party OAuth apps)."
+      ],
+      "faq": [
+        {
+          "q": "Do I need to create a custom Slack app or bot token?",
+          "a": "No. Slack’s official remote MCP server uses OAuth 2.1 — sign in with your Slack workspace directly in the browser."
+        },
+        {
+          "q": "Can the agent read private channels I am not in?",
+          "a": "No. Access is strictly scoped to your authenticated Slack user permissions."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Slack’s official remote Streamable HTTP MCP server (`https://mcp.slack.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Slack MCP\n\nConnect ADI agents and assistants to [Slack](https://docs.slack.dev/ai/slack-mcp-server/) through Slack's official remote Model Context Protocol (MCP) server. Search messages and files, read threads, summarize channels, and draft updates with your workspace permissions.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `slack` | Slack's official Streamable HTTP MCP server (`https://mcp.slack.com/mcp`) |\n\n## What it does\n\n- **Search & recall** — Search messages, threads, and shared context across your Slack workspace.\n- **Channel & thread summaries** — Catch up on long threads, incidents, or standup channels.\n- **Messaging** — Draft or post messages and look up teammates and channels.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/slack\n```\n\nThis registers the `slack` MCP server definition (`https://mcp.slack.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp slack\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show slack\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.slack.com/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Slack workspace when prompted. All actions run with your user permissions.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Summarize the latest discussion in my engineering Slack channel.\"\n\n## Links\n\n- Official MCP documentation: https://docs.slack.dev/ai/slack-mcp-server/\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "slack",
+          "description": "Slack’s official Streamable HTTP MCP server (`https://mcp.slack.com/mcp`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "hubspot",
+      "name": "HubSpot",
+      "category": "business",
+      "categories": [
+        "communication",
+        "productivity"
+      ],
+      "tagline": "Official HubSpot remote MCP server for CRM contacts, deals, and tickets",
+      "description": "Connect ADI agents to HubSpot over its official remote MCP server — search and summarize CRM contacts, companies, deals, tickets, and engagement history.",
+      "summary": "Official HubSpot Streamable HTTP MCP server for CRM contacts, companies, deals, and support tickets.",
+      "keywords": [
+        "hubspot",
+        "mcp",
+        "crm",
+        "sales",
+        "deals",
+        "contacts"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-hubspot.git",
+      "commit": "cddbe6148a3452c597d9bcb0dd10e0ed01548407",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-hubspot/cddbe6148a3452c597d9bcb0dd10e0ed01548407/assets/icon.svg",
+      "features": [
+        "Registers HubSpot’s official remote Streamable HTTP MCP server (`https://mcp.hubspot.com`) under the id `hubspot`.",
+        "Search and inspect CRM contacts, companies, deals, tickets, and custom properties.",
+        "Summarize account activity, notes, and pipeline status before customer calls.",
+        "Uses OAuth 2.1 with PKCE so all access honors your HubSpot user permissions."
+      ],
+      "usage": "1. Install the bundle to register the `hubspot` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/hubspot\n```\n\n2. Attach `hubspot` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp hubspot\n```\n\n3. Complete OAuth sign-in with your HubSpot account when prompted, then verify by asking:\n\n> \"Summarize my open HubSpot deals closing this month.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 with PKCE.",
+        "A HubSpot account and CRM portal."
+      ],
+      "faq": [
+        {
+          "q": "Do I need a HubSpot Private App token?",
+          "a": "No. HubSpot’s official remote MCP server uses OAuth 2.1 with PKCE — sign in with your HubSpot account and choose your portal in the browser."
+        },
+        {
+          "q": "Does it respect HubSpot CRM permissions?",
+          "a": "Yes. Agents only access CRM records permitted for your authenticated HubSpot user."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering HubSpot’s official remote Streamable HTTP MCP server (`https://mcp.hubspot.com`)."
+          ]
+        }
+      ],
+      "readme": "# HubSpot MCP\n\nConnect ADI agents and assistants to [HubSpot](https://developers.hubspot.com/mcp) through HubSpot's official remote Model Context Protocol (MCP) server. Search and summarize CRM contacts, companies, deals, tickets, and engagement history.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `hubspot` | HubSpot's official Streamable HTTP MCP server (`https://mcp.hubspot.com`) |\n\n## What it does\n\n- **CRM lookup** — Search contacts, companies, deals, and tickets across your HubSpot portal.\n- **Pipeline & deal prep** — Summarize open deals, recent engagements, and account context.\n- **Account insights** — Pull structured CRM fields and associations into agent workflows.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/hubspot\n```\n\nThis registers the `hubspot` MCP server definition (`https://mcp.hubspot.com`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp hubspot\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show hubspot\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.hubspot.com`)\n- **Auth**: OAuth 2.1 with PKCE — sign in with your HubSpot account and select the portal to connect.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Summarize my open HubSpot deals closing this month.\"\n\n## Links\n\n- Official MCP documentation: https://developers.hubspot.com/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "hubspot",
+          "description": "HubSpot’s official Streamable HTTP MCP server (`https://mcp.hubspot.com`) with OAuth 2.1 authentication."
+        }
+      ]
+    },
+    {
+      "slug": "intercom",
+      "name": "Intercom",
+      "category": "communication",
+      "categories": [
+        "business",
+        "productivity"
+      ],
+      "tagline": "Official Intercom remote MCP server for customer conversations and support",
+      "description": "Connect ADI agents to Intercom over its official remote MCP server — search customer conversations, inspect contacts and companies, and synthesize support insights.",
+      "summary": "Official Intercom Streamable HTTP MCP server for customer conversations, contacts, and support insights.",
+      "keywords": [
+        "intercom",
+        "mcp",
+        "support",
+        "customers",
+        "helpdesk",
+        "conversations"
+      ],
+      "version": "1.0.0",
+      "released": "2026-12-14",
+      "license": "MIT",
+      "repo": "https://github.com/adi-family/mp-intercom.git",
+      "commit": "aef07f61bceee34456203e8a34fad62aef7e2272",
+      "branch": "main",
+      "icon": "https://raw.githubusercontent.com/adi-family/mp-intercom/aef07f61bceee34456203e8a34fad62aef7e2272/assets/icon.svg",
+      "features": [
+        "Registers Intercom’s official remote Streamable HTTP MCP server (`https://mcp.intercom.com/mcp`) under the id `intercom`.",
+        "Search and read customer conversations, tickets, and message history.",
+        "Inspect contacts, companies, and customer metadata to surface support trends.",
+        "Uses OAuth 2.1 authorization respecting your Intercom workspace permissions (EU workspaces can point to `https://mcp.eu.intercom.com/mcp`)."
+      ],
+      "usage": "1. Install the bundle to register the `intercom` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/intercom\n```\n\n2. Attach `intercom` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp intercom\n```\n\n3. Complete OAuth sign-in with your Intercom account when prompted, then verify by asking:\n\n> \"Summarize the top customer issues reported in Intercom this week.\"",
+      "requirements": [
+        "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
+        "An Intercom workspace account."
+      ],
+      "faq": [
+        {
+          "q": "Do I need an Intercom access token?",
+          "a": "No. Intercom’s official remote MCP server uses OAuth 2.1 — sign in with your Intercom workspace in the browser when prompted."
+        },
+        {
+          "q": "What if my Intercom workspace is hosted in the EU?",
+          "a": "After installing, update the server URL to `https://mcp.eu.intercom.com/mcp` using `adi-mono mcp save intercom --url https://mcp.eu.intercom.com/mcp`."
+        }
+      ],
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Initial release registering Intercom’s official remote Streamable HTTP MCP server (`https://mcp.intercom.com/mcp`)."
+          ]
+        }
+      ],
+      "readme": "# Intercom MCP\n\nConnect ADI agents and assistants to [Intercom](https://developers.intercom.com/docs/guides/mcp) through Intercom's official remote Model Context Protocol (MCP) server. Search customer conversations, inspect contacts and companies, and synthesize support insights.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `intercom` | Intercom's official Streamable HTTP MCP server (`https://mcp.intercom.com/mcp`) |\n\n## What it does\n\n- **Conversations & tickets** — Search, read, and summarize customer support conversations.\n- **Contacts & companies** — Look up customer profiles, segments, and history.\n- **Support insights** — Spot recurring bugs, feature requests, and customer pain points.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/intercom\n```\n\nThis registers the `intercom` MCP server definition (`https://mcp.intercom.com/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp intercom\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show intercom\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.intercom.com/mcp`, or `https://mcp.eu.intercom.com/mcp` for EU-hosted workspaces)\n- **Auth**: OAuth 2.1 — sign in with your Intercom account and authorize your workspace.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"Summarize the top customer issues reported in Intercom this week.\"\n\n## Links\n\n- Official MCP documentation: https://developers.intercom.com/docs/guides/mcp\n",
+      "elements": [
+        {
+          "kind": "mcp",
+          "name": "intercom",
+          "description": "Intercom’s official Streamable HTTP MCP server (`https://mcp.intercom.com/mcp`) with OAuth 2.1 authentication."
         }
       ]
     }
