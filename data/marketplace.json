@@ -719,40 +719,48 @@
         "utilities",
         "security"
       ],
-      "tagline": "Official Sentry remote MCP server for error triage and root-cause analysis",
-      "description": "Connect ADI agents to Sentry over its official remote MCP server — inspect issues, stack traces, releases, traces, and AI-powered root-cause analysis.",
-      "summary": "Official Sentry Streamable HTTP MCP server for error tracking, stack traces, releases, and diagnostics.",
+      "tagline": "Official Sentry remote MCP server and webhook trigger for error triage",
+      "description": "Connect ADI agents to Sentry over its official remote MCP server — inspect issues, stack traces, releases, traces, and AI-powered root-cause analysis — and react automatically to Sentry webhooks.",
+      "summary": "Official Sentry Streamable HTTP MCP server and HMAC-verified webhook trigger for automated error triage.",
       "keywords": [
         "sentry",
         "mcp",
+        "trigger",
+        "webhook",
         "errors",
         "observability",
         "debugging",
         "monitoring"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "released": "2026-12-14",
       "license": "MIT",
       "repo": "https://github.com/adi-family/mp-sentry.git",
-      "commit": "a37619bc066561ea47666a2b43b0265c07bdd2f9",
+      "commit": "a0cde2a3f8fa9e0055845db857fcf486ca2dbbfb",
       "branch": "main",
       "icon": "https://raw.githubusercontent.com/adi-family/mp-sentry/a37619bc066561ea47666a2b43b0265c07bdd2f9/assets/icon.svg",
       "features": [
         "Registers Sentry’s official remote Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) under the id `sentry`.",
+        "Ships a `sentry-webhook` trigger (`POST /api/hooks/sentry-webhook`) that works out of the box with ADI Relay, verifies `Sentry-Hook-Signature` (HMAC-SHA256), emits `sentry.<resource>.<action>` ADI events, and optionally launches a triage agent.",
         "Query unresolved errors, stack traces, breadcrumbs, tags, and affected users.",
         "Inspect projects, releases, deploys, and performance traces.",
         "Trigger Sentry root-cause analysis and turn error reports directly into code fixes.",
         "Uses OAuth 2.1 authentication respecting your Sentry organization and team permissions."
       ],
-      "usage": "1. Install the bundle to register the `sentry` MCP server definition:\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\n2. Attach `sentry` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\n3. Complete OAuth sign-in with your Sentry account when prompted, then verify by asking:\n\n> \"List the top unresolved Sentry issues in my organization.\"",
+      "usage": "1. Install the bundle to register the `sentry` MCP server and `sentry-webhook` trigger:\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\n2. Attach `sentry` to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\n3. Complete OAuth sign-in with your Sentry account when prompted, then verify by asking:\n\n> \"List the top unresolved Sentry issues in my organization.\"\n\n4. To enable the webhook trigger with ADI Relay (no public tunnel required), register it on a relay region, paste the printed `https://.../h/<endpoint_id>` URL into your Sentry Internal Integration, and store its Client Secret:\n\n```sh\nadi-mono triggers save sentry-webhook --enabled true --extra relay=public-eu --extra agent=<your-agent>\nadi-mono secrets set SENTRY_CLIENT_SECRET \"<your-sentry-client-secret>\"\n```",
       "requirements": [
         "An MCP-capable AI client/backend that supports remote Streamable HTTP servers and OAuth 2.1 authentication.",
-        "A Sentry account and organization."
+        "A Sentry account and organization.",
+        "Optional (for `sentry-webhook`): an ADI Relay region (`public-eu`, `public-us`, `enterprise-eu`, `enterprise-us`, or `custom:<url>`) — or your own reverse proxy — plus a Sentry Internal Integration Client Secret."
       ],
       "faq": [
         {
           "q": "Do I need a Sentry auth token?",
-          "a": "No. Sentry’s official remote MCP server uses OAuth 2.1 — sign in with your Sentry account in the browser when prompted."
+          "a": "No for MCP — Sentry’s official remote MCP server uses OAuth 2.1. If you also enable the `sentry-webhook` trigger, store your Sentry Internal Integration Client Secret in `SENTRY_CLIENT_SECRET` so ADI verifies `Sentry-Hook-Signature`."
+        },
+        {
+          "q": "Does the webhook trigger run automatically after install?",
+          "a": "No. Marketplace triggers always install disabled. Enable `sentry-webhook` explicitly once your webhook URL and `SENTRY_CLIENT_SECRET` are configured."
         },
         {
           "q": "Can it triage issues across multiple Sentry projects?",
@@ -761,6 +769,13 @@
       ],
       "changelog": [
         {
+          "version": "1.1.0",
+          "date": "2026-12-14",
+          "notes": [
+            "Added `sentry-webhook` trigger element with HMAC-SHA256 (`Sentry-Hook-Signature`) verification, `sentry.<resource>.<action>` ADI event emission, and optional agent launch."
+          ]
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-14",
           "notes": [
@@ -768,12 +783,17 @@
           ]
         }
       ],
-      "readme": "# Sentry MCP\n\nConnect ADI agents and assistants to [Sentry](https://docs.sentry.io/product/sentry-mcp/) through Sentry's official remote Model Context Protocol (MCP) server. Inspect issues, stack traces, releases, traces, and AI-powered root-cause analysis.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `sentry` | Sentry's official Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) |\n\n## What it does\n\n- **Error triage** — Search and inspect issues, stack traces, event payloads, and frequency trends.\n- **Root-cause analysis** — Pull diagnostics and context to pinpoint bugs faster.\n- **Releases & health** — Check release adoption, regressions, and project health.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\nThis registers the `sentry` MCP server definition (`https://mcp.sentry.dev/mcp`, Streamable HTTP transport) in your ADI MCP store.\n\nAttach it to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\nVerify the server definition:\n\n```sh\nadi-mono mcp show sentry\n```\n\n## Authentication\n\n- **Transport**: Streamable HTTP (`https://mcp.sentry.dev/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Sentry account when prompted. No static auth token required.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List the top unresolved Sentry issues in my organization.\"\n\n## Links\n\n- Official MCP documentation: https://docs.sentry.io/product/sentry-mcp/\n",
+      "readme": "# Sentry\n\nConnect ADI agents and assistants to [Sentry](https://docs.sentry.io/product/sentry-mcp/) through Sentry's official remote Model Context Protocol (MCP) server, and react automatically to incoming Sentry issue and alert webhooks.\n\n| kind | name | what it is |\n| --- | --- | --- |\n| mcp | `sentry` | Sentry's official Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) |\n| trigger | `sentry-webhook` | Webhook trigger (`POST /api/hooks/sentry-webhook`) that verifies `Sentry-Hook-Signature`, emits `sentry.<resource>.<action>` ADI events, and optionally launches a triage agent |\n\n## What it does\n\n- **Error triage** — Search and inspect issues, stack traces, event payloads, and frequency trends via MCP.\n- **Root-cause analysis** — Pull diagnostics and context to pinpoint bugs faster.\n- **Releases & health** — Check release adoption, regressions, and project health.\n- **Webhook automation** — Receive Sentry `issue`, `event_alert`, `metric_alert`, and `error` webhooks, verify HMAC-SHA256 signatures, emit `sentry.<resource>.<action>` platform events, and optionally kick off an ADI agent to triage new issues.\n\n## Install it\n\n```sh\nadi-mono marketplace install adi/sentry\n```\n\nThis registers:\n\n1. The `sentry` MCP server definition (`https://mcp.sentry.dev/mcp`, Streamable HTTP transport) in your ADI MCP store.\n2. The `sentry-webhook` webhook trigger (installed **disabled** by default).\n\nAttach the MCP server to any ADI agent in **Settings → Agents** or via CLI:\n\n```sh\nadi-mono agents save <your-agent> --mcp sentry\n```\n\nVerify both elements:\n\n```sh\nadi-mono mcp show sentry\nadi-mono triggers show sentry-webhook\n```\n\n## Configure the webhook trigger\n\nADI includes a built-in end-to-end encrypted **ADI Relay**, so you do not need to expose a local port or run a separate tunnel.\n\n1. **Register on ADI Relay and enable the trigger** (pick `public-eu`, `public-us`, `enterprise-eu`, `enterprise-us`, or `custom:<url>` — or select it in **Settings → Triggers → `sentry-webhook`**):\n\n```sh\nadi-mono triggers save sentry-webhook --enabled true \\\n  --extra relay=public-eu \\\n  --extra agent=<your-agent>\n```\n\nThis prints your public webhook URL (`https://eu.webhooks.withadi.dev/h/<endpoint_id>`).\n\n2. **Create a Sentry Internal Integration** — In Sentry (**Settings → Developer Settings → Custom Integrations → Create New Integration → Internal Integration**), paste that relay URL as the **Webhook URL**, subscribe to the webhooks you want (`issue`, `error`, `event_alert`, `metric_alert`), and copy the **Client Secret**.\n\n3. **Store the Client Secret in ADI** so `sentry-webhook` verifies `Sentry-Hook-Signature` (HMAC-SHA256) on every delivery:\n\n```sh\nadi-mono secrets set SENTRY_CLIENT_SECRET \"<your-sentry-client-secret>\"\n```\n\n*(Prefer your own reverse proxy or tunnel? Omit `--extra relay=...` and forward your public endpoint directly to `/api/hooks/sentry-webhook`.)*\n\n### Trigger settings (`[extra]`)\n\n| key | default | description |\n| --- | --- | --- |\n| `client_secret_env` | `SENTRY_CLIENT_SECRET` | Name of the ADI secret holding your Sentry Internal Integration Client Secret for `Sentry-Hook-Signature` (HMAC-SHA256) verification. |\n| `agent` | `\"\"` | Optional ADI agent id to launch when a matching webhook arrives. |\n| `actions` | `created,triggered` | Comma-separated Sentry webhook actions that launch `agent` (`*` matches all actions). |\n| `emit_events` | `true` | Emit `sentry.<resource>.<action>` events onto the ADI event bus (`adi-mono events emit`). |\n\n## Authentication (MCP)\n\n- **Transport**: Streamable HTTP (`https://mcp.sentry.dev/mcp`)\n- **Auth**: OAuth 2.1 — sign in with your Sentry account when prompted. No static auth token required.\n\n## Verify\n\nOnce connected and authenticated, try asking your agent:\n\n> \"List the top unresolved Sentry issues in my organization.\"\n\n## Links\n\n- Official MCP documentation: https://docs.sentry.io/product/sentry-mcp/\n- Sentry Webhooks documentation: https://docs.sentry.io/organization/integrations/integration-platform/webhooks/\n",
       "elements": [
         {
           "kind": "mcp",
           "name": "sentry",
           "description": "Sentry’s official Streamable HTTP MCP server (`https://mcp.sentry.dev/mcp`) with OAuth 2.1 authentication."
+        },
+        {
+          "kind": "trigger",
+          "name": "sentry-webhook",
+          "description": "Webhook trigger (`POST /api/hooks/sentry-webhook`) that verifies `Sentry-Hook-Signature`, emits `sentry.<resource>.<action>` ADI events, and optionally launches a triage agent."
         }
       ]
     },
