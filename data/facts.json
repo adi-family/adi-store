@@ -143,11 +143,11 @@
     "files": 3,
     "bytes": 3243
   },
-  "rss-reader@1601c9c9e711a92d6d13783af07f0359ead2448f": {
+  "rss-reader@7c305a37ba9d54dd69ef04c84569dfaf7a3a4bf2": {
     "checked": true,
-    "committed": "2026-12-12T02:43:48Z",
-    "files": 51,
-    "bytes": 9339924
+    "committed": "2026-12-17T02:00:31Z",
+    "files": 58,
+    "bytes": 12217291
   },
   "sentry@a0cde2a3f8fa9e0055845db857fcf486ca2dbbfb": {
     "checked": true,
